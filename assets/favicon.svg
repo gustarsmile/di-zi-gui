@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#fffbe0"/>
+      <stop offset="0.6" stop-color="#f6e3a0"/>
+      <stop offset="1" stop-color="#e0bd5c"/>
+    </radialGradient>
+  </defs>
+  <!-- 暖褐的底、鎏金的圓、一個小腳印（一步一腳印） -->
+  <rect width="64" height="64" rx="14" fill="#753a0f"/>
+  <circle cx="32" cy="32" r="22" fill="url(#glow)" stroke="#d6b256" stroke-width="1.5"/>
+  <g fill="#c96f17">
+    <path d="M32.5 27c5.4 0 9.1 4.1 9.1 10.1 0 7-3.3 14.2-8.7 14.2-4.7 0-8-4.7-8.9-10.9C23 33.200 26.700 27 32.500 27z"/>
+    <circle cx="22.400" cy="24.100" r="2.700"/>
+    <circle cx="27.100" cy="18.800" r="3.100"/>
+    <circle cx="33.500" cy="16.300" r="3.300"/>
+    <circle cx="39.900" cy="18.400" r="2.900"/>
+    <circle cx="44.400" cy="23.300" r="2.500"/>
+  </g>
+</svg>
