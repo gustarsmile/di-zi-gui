@@ -7,9 +7,9 @@ const [out, ...files] = process.argv.slice(2);
 if (files.length !== 3) { console.error('要給三張截圖'); process.exit(1); }
 const W = 1200, H = 875, PW = 360, PH = 779, TOP = 48, XS = [30, 420, 810], R = 24, BORDER = 3;
 
-// 底色：書的背景（朱紅到棗紅的放射漸層）
+// 底色：書的背景（暖褐色的放射漸層）
 const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-  <defs><radialGradient id="g" cx="50%" cy="0%" r="120%"><stop offset="0" stop-color="#b9573a"/><stop offset="0.45" stop-color="#6a1f15"/><stop offset="1" stop-color="#3a120c"/></radialGradient></defs>
+  <defs><radialGradient id="g" cx="50%" cy="0%" r="120%"><stop offset="0" stop-color="#b9742c"/><stop offset="0.45" stop-color="#753a0f"/><stop offset="1" stop-color="#40200a"/></radialGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
 </svg>`);
 const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}"><rect width="${PW}" height="${PH}" rx="${R}" ry="${R}" fill="#fff"/></svg>`);
