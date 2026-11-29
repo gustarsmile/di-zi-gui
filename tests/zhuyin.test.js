@@ -461,3 +461,24 @@ describe('注音的定位不寫在 <rt> 上', () => {
     expect(zy[0].body).toMatch(/position:\s*absolute/);
   });
 });
+
+// 字型裡的 ˊˇˋ，墨水在字框裡的位置每套字型都不一樣（微軟正黑體在正中間；Noto Sans TC、蘋方偏左、偏上），
+// 用字型排，iPhone 和 Android 上調號會壓在注音符號上（2026-11-29 手機上發現）。所以調號用 CSS 畫，每支手機都一樣
+describe('調號用 CSS 畫，不靠字型', () => {
+  const css = readFileSync('css/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sels: sel.split(',').map((x) => x.trim()), body }));
+  it('.zy-tone 的字不畫出來，改用遮罩畫', () => {
+    const tone = rules.filter((r) => r.sels.includes('.zy-tone'));
+    expect(tone).toHaveLength(1);
+    expect(tone[0].body).toMatch(/color:\s*transparent/);
+    expect(tone[0].body).toMatch(/-webkit-mask:/);
+    expect(tone[0].body).toMatch(/(^|[;\s])mask:/);
+  });
+  it('二、三、四聲各有自己的圖', () => {
+    for (const no of [2, 3, 4]) {
+      const r = rules.filter((x) => x.sels.includes(`.zy-tone[data-tone="${no}"]`));
+      expect(r, `第 ${no} 聲`).toHaveLength(1);
+      expect(r[0].body).toMatch(/--zy-mark:\s*url\("data:image\/svg\+xml,/);
+    }
+  });
+});

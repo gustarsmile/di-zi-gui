@@ -192,7 +192,7 @@ h2 { font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.2em; color:
 .term[aria-expanded="true"] { background: var(--gold-3); }
 
 /* ── 注音（「注音：開」時，js/ui/gloss.js）：課本那種直式注音，排在每個字的右邊 ──
-   <ruby>字<rt><span class="zy"><span class="zy-col"><span>ㄋ</span><span>ㄧ</span></span><span class="zy-tone">ˇ</span></span></rt></ruby>
+   <ruby>字<rt><span class="zy"><span class="zy-col"><span>ㄋ</span><span>ㄧ</span></span><span class="zy-tone" data-tone="3">ˇ</span></span></rt></ruby>
    不用 ruby-position: inter-character（Chrome 不支援），整組自己排：
    字還是行內的普通文字，右邊用 padding 空出一欄；.zy 絕對定位，貼在那一欄裡、相對於字垂直置中。
    這樣注音不佔行內的位置，斷行規則和沒有注音時一樣：字和它的注音拆不開，標點也不會跑到行首
@@ -200,9 +200,9 @@ h2 { font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.2em; color:
    .zy 裡左邊一欄是由上往下疊的符號，右邊一小格放調號。內文照常由左到右排下去。
    定位一定要寫在 .zy，不能寫在 rt：Safari（iPhone 上的瀏覽器全都是 WebKit 核心）一律把 <rt> 當成 position: static，
    寫在 rt 上會被忽略，整行的注音全疊在第一個字那裡（桌機的 Chrome 看不出來；tests/zhuyin.test.js 會守）。 */
-/* padding 是注音欄的寬度（1.4 × 0.34em）＋左右各一點間隔。
+/* padding 是注音欄的寬度（1.64 × 0.34em：符號一欄 1em、間隔 0.14em、調號 0.5em）＋左右各一點間隔，合起來 0.74em。
    nowrap 不能少：少了它，行尾放得下字、放不下那一欄時，Chrome 會把字留在這一行、把注音甩到下一行的開頭 */
-.raw ruby { display: inline; position: relative; padding-right: 0.66em; white-space: nowrap; }
+.raw ruby { display: inline; position: relative; padding-right: 0.74em; white-space: nowrap; }
 /* rt 只管字型（.zy 跟著它）；排成普通的行內元素，裡面只有絕對定位的 .zy，所以不佔行內的位置 */
 .raw rt {
   display: inline;
@@ -221,21 +221,38 @@ h2 { font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.2em; color:
   top: 50%;
   right: 0.3em;                 /* 這裡的 em 是注音的字級：調號和下一個字之間留一點空 */
   transform: translateY(-50%);
-  width: 1.4em;                 /* 一欄符號（1em）＋調號（0.4em）。每個字都留一樣寬，字距才整齊 */
+  width: 1.64em;                /* 一欄符號（1em）＋間隔（0.14em）＋調號（0.5em）。每個字都留一樣寬，字距才整齊 */
 }
 .zy-col { display: flex; flex-direction: column; align-items: center; width: 1em; }
 .zy-col span { display: block; height: 1em; }
 .zy-col .zy-dot { height: 0.5em; line-height: 0.6; }  /* 輕聲的點：在這一欄的最上面，只佔半格 */
-/* 調號：貼著最後一個符號的右上方（從注音欄的底往上算，最後一個符號就是最底下那一格）。
-   字型裡的調號畫得很小，而且縮在自己那一格的上半部，所以放大、加粗，再往下挪一點 */
-.zy-tone { position: absolute; left: 0.2em; bottom: -0.12em; font-size: 1.6em; font-weight: 700; line-height: 1; }
+/* 調號：在最後一個符號（這一欄最底下那一格）的右上方，和符號隔開一點。
+   不用字型裡的 ˊˇˋ：每套字型把它畫在字框裡的位置都不一樣（微軟正黑體在正中間、Noto Sans TC 偏左，iPhone 的蘋方也不同），
+   照字型排，iPhone、Android 上調號會壓在注音符號上（2026-11-29 手機上發現）。
+   所以字留著（rt 的文字照舊是 ㄋㄧˇ，複製、報讀都不變）、只是不畫出來，改用遮罩畫一筆：每支手機看起來都一樣。
+   圖是 10×12 的格子，線粗 2.5，顏色跟著 --ink-2 */
+.zy-tone {
+  position: absolute;
+  left: 1.14em;
+  bottom: 0.42em;
+  width: 0.5em;
+  height: 0.6em;
+  overflow: hidden;
+  color: transparent;
+  background-color: var(--ink-2);
+  -webkit-mask: var(--zy-mark) center / contain no-repeat;
+  mask: var(--zy-mark) center / contain no-repeat;
+}
+.zy-tone[data-tone="2"] { --zy-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 10 7.5 2'/%3E%3C/svg%3E"); }          /* ˊ 左下往右上 */
+.zy-tone[data-tone="3"] { --zy-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.6 3.5 5 9.5 8.4 3.5'/%3E%3C/svg%3E"); } /* ˇ */
+.zy-tone[data-tone="4"] { --zy-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 2 7.5 10'/%3E%3C/svg%3E"); }          /* ˋ 左上往右下 */
 .zhuyin-copy rt { display: none; } /* 複製的那一刻用（js/ui/chapterView.js）：取選取的文字時不要被注音欄切成一字一行 */
 /* 開注音時字放大一點（注音只有字的三分之一大，字太小就看不清楚）；字距歸零（每個字右邊已經有一欄注音） */
 .zhuyin-on .raw-line, .zhuyin-on .lamp-row .raw-line { font-size: clamp(1.05rem, 5.6vw, 1.5rem); line-height: 2; letter-spacing: 0; }
-/* 一行是六個字加兩個標點，開注音時大約 12 個字寬（每個字右邊多 0.66em 的注音欄）：字級跟著這一列的寬度走，
+/* 一行是六個字加兩個標點，開注音時大約 12.4 個字寬（每個字右邊多 0.74em 的注音欄）：字級跟著這一列的寬度走，
    手機上盡量放大，又不會把最後一個字擠到下一行。不支援 cqw 的舊瀏覽器用上面那一行（跟著螢幕寬度） */
 .lamp-body { container-type: inline-size; }
-.zhuyin-on .lamp-row .raw-line { font-size: min(1.5rem, 8.2cqw); }
+.zhuyin-on .lamp-row .raw-line { font-size: min(1.5rem, 7.9cqw); }
 /* 開注音時把位置讓給字：清單往左右各多用 8px，腳印縮小一點。390px 寬的手機上字級才到得了 1.5rem（和同系列其他幾本一樣大） */
 .zhuyin-on .lamp-list { margin: 0 -8px; }
 .zhuyin-on .lamp-row { gap: 8px; }

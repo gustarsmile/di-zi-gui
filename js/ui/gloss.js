@@ -5,7 +5,7 @@ import { el } from './dom.js';
 import { splitSyllable } from '../zhuyin.js';
 
 // 一個字＋它右邊的直式注音（課本那種排法，樣式在 css/style.css 的「注音」）：
-//   <ruby>字<rt><span class="zy"><span class="zy-col"><span>ㄋ</span><span>ㄧ</span></span><span class="zy-tone">ˇ</span></span></rt></ruby>
+//   <ruby>字<rt><span class="zy"><span class="zy-col"><span>ㄋ</span><span>ㄧ</span></span><span class="zy-tone" data-tone="3">ˇ</span></span></rt></ruby>
 // 符號一個一格由上往下疊；輕聲的點是這一欄最上面的一格；二三四聲的調號另外一格，排在欄的右邊。
 // 不用 ruby-position: inter-character（Chrome 不支援），整組是自己排的（.zy 絕對定位在字右邊空出來的那一欄）。
 // 定位要放在 rt 裡面多包的這一層 .zy，不能放在 rt 上：Safari（iPhone 上的瀏覽器全都是 WebKit 核心）一律把 <rt>
@@ -18,7 +18,12 @@ function zhuyinUnit(ch, reading) {
   for (const s of symbols) col.appendChild(el('span', null, s));
   const box = el('span', 'zy');
   box.appendChild(col);
-  if (tone) box.appendChild(el('span', 'zy-tone', tone));
+  if (tone) {
+    // 調號是用 CSS 畫的（不用字型裡的 ˊˇˋ，見 css/style.css）：data-tone 說要畫二、三、四聲哪一種
+    const mark = el('span', 'zy-tone', tone);
+    mark.dataset.tone = String('ˊˇˋ'.indexOf(tone) + 2);
+    box.appendChild(mark);
+  }
   const rt = el('rt');
   rt.appendChild(box);
   const ruby = el('ruby', null, ch);
