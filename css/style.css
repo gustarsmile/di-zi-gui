@@ -192,21 +192,20 @@ h2 { font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.2em; color:
 .term[aria-expanded="true"] { background: var(--gold-3); }
 
 /* ── 注音（「注音：開」時，js/ui/gloss.js）：課本那種直式注音，排在每個字的右邊 ──
-   <ruby>字<rt><span class="zy-col"><span>ㄋ</span><span>ㄧ</span></span><span class="zy-tone">ˇ</span></rt></ruby>
+   <ruby>字<rt><span class="zy"><span class="zy-col"><span>ㄋ</span><span>ㄧ</span></span><span class="zy-tone">ˇ</span></span></rt></ruby>
    不用 ruby-position: inter-character（Chrome 不支援），整組自己排：
-   字還是行內的普通文字，右邊用 padding 空出一欄；rt 絕對定位，貼在那一欄裡、相對於字垂直置中。
+   字還是行內的普通文字，右邊用 padding 空出一欄；.zy 絕對定位，貼在那一欄裡、相對於字垂直置中。
    這樣注音不佔行內的位置，斷行規則和沒有注音時一樣：字和它的注音拆不開，標點也不會跑到行首
    （試過把一組做成 inline-flex 的小盒子，Chrome 會在盒子和後面的逗號之間斷行）。
-   rt 裡左邊一欄是由上往下疊的符號，右邊一小格放調號。內文照常由左到右排下去。 */
+   .zy 裡左邊一欄是由上往下疊的符號，右邊一小格放調號。內文照常由左到右排下去。
+   定位一定要寫在 .zy，不能寫在 rt：Safari（iPhone 上的瀏覽器全都是 WebKit 核心）一律把 <rt> 當成 position: static，
+   寫在 rt 上會被忽略，整行的注音全疊在第一個字那裡（桌機的 Chrome 看不出來；tests/zhuyin.test.js 會守）。 */
 /* padding 是注音欄的寬度（1.4 × 0.34em）＋左右各一點間隔。
    nowrap 不能少：少了它，行尾放得下字、放不下那一欄時，Chrome 會把字留在這一行、把注音甩到下一行的開頭 */
 .raw ruby { display: inline; position: relative; padding-right: 0.66em; white-space: nowrap; }
+/* rt 只管字型（.zy 跟著它）；排成普通的行內元素，裡面只有絕對定位的 .zy，所以不佔行內的位置 */
 .raw rt {
-  position: absolute;
-  top: 50%;
-  right: 0.3em;                 /* 這裡的 em 是注音的字級：調號和下一個字之間留一點空 */
-  transform: translateY(-50%);
-  width: 1.4em;                 /* 一欄符號（1em）＋調號（0.4em）。每個字都留一樣寬，字距才整齊 */
+  display: inline;
   font-family: var(--sans);     /* 系統內建的黑體都有注音符號，不載任何外部字型 */
   font-size: 0.34em;
   font-weight: 400;
@@ -216,6 +215,13 @@ h2 { font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.2em; color:
   color: var(--ink-2);
   -webkit-user-select: none;    /* 選取、複製原文時不要把注音也帶走 */
   user-select: none;
+}
+.raw .zy {
+  position: absolute;
+  top: 50%;
+  right: 0.3em;                 /* 這裡的 em 是注音的字級：調號和下一個字之間留一點空 */
+  transform: translateY(-50%);
+  width: 1.4em;                 /* 一欄符號（1em）＋調號（0.4em）。每個字都留一樣寬，字距才整齊 */
 }
 .zy-col { display: flex; flex-direction: column; align-items: center; width: 1em; }
 .zy-col span { display: block; height: 1em; }

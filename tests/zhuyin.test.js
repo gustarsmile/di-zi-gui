@@ -444,3 +444,20 @@ describe('不載入外部資源', () => {
     expect(css).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//);
   });
 });
+
+// Safari（iPhone 上的瀏覽器全都是 WebKit 核心）一律把 <rt> 當成 position: static：絕對定位寫在 rt 上會被忽略，
+// 每個字的注音全疊到同一個地方（2026-11-29 手機上發現，桌機的 Chrome 看不出來）。所以定位放在 rt 裡面的 .zy
+describe('注音的定位不寫在 <rt> 上', () => {
+  const css = readFileSync('css/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sels: sel.split(',').map((x) => x.trim()), body }));
+  it('選到 rt 本身的規則，都不設 position、top、right、bottom、left、transform', () => {
+    const onRt = rules.filter((r) => r.sels.some((x) => /(^|[\s>+~])rt$/.test(x)));
+    expect(onRt.length).toBeGreaterThan(0);
+    for (const r of onRt) expect(r.body, r.sels.join(', ')).not.toMatch(/(^|[;\s])(position|top|right|bottom|left|transform)\s*:/);
+  });
+  it('絕對定位的是 rt 裡面的 .zy', () => {
+    const zy = rules.filter((r) => r.sels.includes('.raw .zy'));
+    expect(zy).toHaveLength(1);
+    expect(zy[0].body).toMatch(/position:\s*absolute/);
+  });
+});
