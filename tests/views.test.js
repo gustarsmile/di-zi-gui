@@ -1269,7 +1269,7 @@ describe('關於本書', () => {
     app.go('about');
     expect($('.about .ch-kicker').textContent).toBe('版權頁');
     expect($('.about h1').textContent).toBe('關於本書');
-    expect(texts('.about-sec h2')).toEqual(['這是一篇什麼文字', '原文', '白話、註解與情境題', '注音、插圖與朗讀', '流通', '你的紀錄']);
+    expect(texts('.about-sec h2')).toEqual(['發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話、註解與情境題', '注音、插圖與朗讀', '流通', '你的紀錄']);
     for (const s of ['李毓秀', '賈存仁', '訓蒙文', '1,080 字', '維基文庫', '《論語・學而》', '公有領域', '非營利', 'AI', '不會上傳', '蔬米 OMILKYWAY']) {
       expect(text(), s).toContain(s);
     }
@@ -1344,7 +1344,7 @@ describe('關於本書', () => {
       expect(a.getAttribute('target'), a.textContent).toBe('_blank');
       expect(a.getAttribute('rel'), a.textContent).toContain('noopener');
     }
-    expect($$('.about a').map((a) => a.getAttribute('href'))).toEqual([SOURCE.baseUrl, 'https://omilkyway.org/']);
+    expect($$('.about a').map((a) => a.getAttribute('href'))).toEqual(['https://support.omilkyway.org/frm/zL9XvRKy4Zbcynvq', SOURCE.baseUrl, 'https://omilkyway.org/']);
   });
   // 有沒有裝 Google Analytics 看 config.js 的 GA_MEASUREMENT_ID：沒裝就不能提，裝了就要照實說
   if (GA_MEASUREMENT_ID === '') {
@@ -1360,6 +1360,14 @@ describe('關於本書', () => {
       expect(text()).toMatch(/Google Analytics[^。]*不包含/);
     });
   }
+  it('關於本書：有回饋表單的按鈕，另開分頁', () => {
+    app.go('about');
+    const a = $('.about-feedback');
+    expect(a.textContent).toBe('我要回饋');
+    expect(a.getAttribute('href')).toBe('https://support.omilkyway.org/frm/zL9XvRKy4Zbcynvq');
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.getAttribute('rel')).toContain('noopener');
+  });
   it('清除進度要按兩次才生效；「考考你」的累計一起清掉，每日三問的紀錄會留著', () => {
     store.lightLamp('ch05', 0);
     store.setMatchDone();

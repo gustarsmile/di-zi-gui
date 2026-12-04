@@ -144,6 +144,7 @@ h2 { font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.2em; color:
   line-height: 1.4;
   cursor: pointer;
 }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .btn.primary { border-color: var(--gold-2); background: var(--deep-700); color: #fdf6df; }
 .btn.small { min-height: 34px; padding: 4px 13px; font-size: 0.85rem; }
 .btn.danger { border-color: var(--coral); color: var(--coral); }
