@@ -40,8 +40,11 @@ export function renderQuiz(root, ctx) {
   // ── 第一階段：選範圍、選玩法 ──
   function showMenu() {
     clear();
+    // 從書裡讀到一半過來的，最上面就能回去：不想玩了、按錯了，不必先玩完一回合
+    const back = ctx.resume();
     append(
       page,
+      back != null ? button(`‹ 回到「${ctx.routeTitle(back)}」`, 'btn land-back', () => go(back), 'back') : null,
       el('p', 'ch-kicker', '小遊戲'),
       el('h1', null, '考考你'),
       el('p', 'lead', '讀過的句子記得多少？兩種玩法，一回合最多五題，不計時。答錯了也沒關係，會告訴你正確的句子和意思。'),
@@ -176,10 +179,7 @@ export function renderQuiz(root, ctx) {
         actions,
         button('再玩一次', 'btn primary', () => start(mode.id), 'quiz-again'),
         button('換範圍或玩法', 'btn', () => showMenu(), 'quiz-menu'),
-        button('回到書裡', 'btn', () => {
-          const last = store.getLast();
-          go(ctx.isPage(last) ? last : 'toc');
-        }, 'quiz-back'),
+        button('回到書裡', 'btn', () => go(ctx.resume() ?? 'toc'), 'quiz-back'),
       );
       page.appendChild(actions);
       focusTitle();

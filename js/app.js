@@ -1,6 +1,6 @@
 // 組裝：依 hash 路由畫出對應的頁面，並管理頂列、翻頁鍵與滑動手勢。
 import { parseRoute, toHash } from './router.js';
-import { pages, nextRoute, prevRoute, chapterTitle } from './book.js';
+import { pages, nextRoute, prevRoute, resumeRoute, chapterTitle } from './book.js';
 import { BOOK_TITLE, BOOK_SHORT_TITLE, TOTAL_LAMPS, LAND_ART, SAVE_KEY, DAILY_KEY, PREFS_KEY } from './config.js';
 import { el, button, append } from './ui/dom.js';
 import { hasOpenLayer } from './ui/layer.js';
@@ -73,14 +73,16 @@ export function createApp({
     lamps.setAttribute('aria-label', `已經走了 ${n} 步，全書 ${TOTAL_LAMPS} 步。前往「一步一腳印」`);
   }
 
+  const resume = () => resumeRoute(book.chapters, store);
   const ctx = {
     book, store, daily, speech, zhuyin, prefs, go, refreshTopbar, embedded,
     // 「考考你」要考哪幾篇：從某一篇的最後一頁點進去時先選好那一篇；null 是全部
     quiz: { parts: null },
     routeTitle: (route) => routeTitle(book, route),
-    isPage: (route) => order.includes(route),
+    resume,
     next: (route) => nextRoute(book.chapters, route),
-    prev: (route) => prevRoute(book.chapters, route),
+    // 「一步一腳印」的上一頁是剛才讀的那一頁：讀到一半過來看進度的人才回得去。照順序讀完的，就是古今對照
+    prev: (route) => (route === 'land' && resume()) || prevRoute(book.chapters, route),
   };
 
   function render() {
@@ -90,8 +92,9 @@ export function createApp({
     view.textContent = '';
     topbar.hidden = r.name === 'cover';
 
-    // 記下讀到哪：只記「書頁」（各頁、古今對照、一步一腳印），目錄、考考你和每日三問不算
-    if (order.includes(r.route)) store.setLast(r.route);
+    // 記下讀到哪：只記「書頁」（各頁、古今對照），目錄、考考你和每日三問不算。
+    // 「一步一腳印」也不算，不然中途去看一眼進度，原來讀到哪就被蓋掉了
+    if (order.includes(r.route) && r.route !== 'land') store.setLast(r.route);
     if (r.name === 'ch') store.markSeen(book.chapters[r.no - 1].id);
 
     if (r.name === 'ch') renderChapter(view, ctx, r.no);

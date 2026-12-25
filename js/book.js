@@ -71,6 +71,16 @@ export function prevRoute(chapters, route) {
   return i === 0 ? '' : list[i - 1];
 }
 
+// 「繼續閱讀」「回到書裡」和「‹ 回到…」要接到哪一頁；還沒開始讀是 null。
+// 「一步一腳印」是看進度的地方，不算讀到哪，app.js 不會記它。但 2026-12-26 以前的版本會，
+// 讀者的瀏覽器裡可能還留著停在那裡的舊紀錄：這種就接最後翻到的新頁
+export function resumeRoute(chapters, store) {
+  const last = store.getLast();
+  if (last !== 'land') return pages(chapters).includes(last) ? last : null;
+  const ch = chapters.find((c) => c.id === store.lastSeen());
+  return ch ? `ch/${ch.no}` : null;
+}
+
 // 朗讀用：依 。！？； 斷成一句一句（不用 lookbehind，舊版 Safari 不支援）
 export function splitSentences(text) {
   const clean = String(text || '').replace(/[「」『』\s]/g, '');

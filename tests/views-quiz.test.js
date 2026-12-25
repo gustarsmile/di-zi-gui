@@ -7,7 +7,7 @@ import { createApp } from '../js/app.js';
 import { createStore } from '../js/state.js';
 import { createDaily } from '../js/daily.js';
 import { createSpeech } from '../js/speech.js';
-import { allCouplets, buildQuiz, pages, lampList } from '../js/book.js';
+import { allCouplets, buildQuiz, lampList, resumeRoute } from '../js/book.js';
 import { renderQuiz } from '../js/ui/quizView.js';
 import { PARTS, QUIZ_ROUND } from '../js/config.js';
 
@@ -44,7 +44,8 @@ function mount({ parts = null, seed = 1, last = '', book: which = book } = {}) {
   const ctx = {
     book: which, store,
     go: (route) => went.push(route),
-    isPage: (route) => pages(book.chapters).includes(route),
+    resume: () => resumeRoute(book.chapters, store),
+    routeTitle: (route) => `頁名 ${route}`,
     quiz: { parts },
     rng: seededRng(seed),
   };
@@ -610,7 +611,7 @@ describe('考考你：固定的亂數（ctx.rng）', () => {
     }
   });
   it('「回到書裡」：上次讀的是書頁就回那一頁，不是書頁（或還沒讀過）就去目錄', () => {
-    for (const [last, to] of [['ch/12', 'ch/12'], ['match', 'match'], ['land', 'land'], ['', 'toc'], ['ch/99', 'toc'], ['daily', 'toc']]) {
+    for (const [last, to] of [['ch/12', 'ch/12'], ['match', 'match'], ['', 'toc'], ['ch/99', 'toc'], ['daily', 'toc']]) {
       const { went } = mount({ last });
       startChain();
       playRound(0);
@@ -622,6 +623,31 @@ describe('考考你：固定的亂數（ctx.rng）', () => {
     const { went } = mount();
     $$('.quiz .land-actions button').forEach((b) => b.click());
     expect(went).toEqual(['toc', '']);
+  });
+});
+
+describe('從書裡讀到一半過來', () => {
+  it('選單最上面就有「回到」原來那一頁的按鈕：不想玩了、按錯了，不必先玩完一回合', () => {
+    app.go('ch/4');
+    $('.quiz-cta [data-action="quiz"]').click();
+    expect(window.location.hash).toBe('#/quiz');
+    expect($('.quiz').firstElementChild).toBe($('[data-action="back"]'));
+    expect($('[data-action="back"]').textContent).toBe('‹ 回到「入則孝（三）」');
+    expect(scope()).toEqual(['入則孝']); // 照樣先替他選好這一篇
+    $('[data-action="back"]').click();
+    expect(window.location.hash).toBe('#/ch/4');
+  });
+  it('玩完一回合再回到選單，按鈕還在', () => {
+    app.go('ch/4'); app.go('quiz');
+    startChain();
+    playRound(2);
+    $('[data-action="quiz-menu"]').click();
+    $('[data-action="back"]').click();
+    expect(window.location.hash).toBe('#/ch/4');
+  });
+  it('還沒讀過任何一頁（從封面直接來玩）就沒有這顆按鈕', () => {
+    app.go('quiz');
+    expect($('[data-action="back"]')).toBeNull();
   });
 });
 

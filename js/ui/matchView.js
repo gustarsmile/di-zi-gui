@@ -29,7 +29,7 @@ export function renderMatch(root, ctx) {
   msg.setAttribute('aria-live', 'polite');
   const doneBox = el('div', 'match-done');
   doneBox.hidden = true;
-  append(doneBox, el('p', null, book.match.done), button('去看「一步一腳印」', 'link', () => go('land')));
+  append(doneBox, el('p', null, book.match.done));
 
   let selected = null;
   let matched = 0;

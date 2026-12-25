@@ -135,15 +135,22 @@ describe('封面', () => {
       expect($('[data-action="start"]'), last).toBeTruthy();
     }
   });
-  it('上次停在古今對照或一步一腳印，也能繼續', () => {
+  it('上次停在古今對照，也能繼續', () => {
     app.go('match'); app.go('');
     expect($('[data-action="continue"]').textContent).toBe('繼續閱讀：古今對照');
-    app.go('land'); app.go('');
-    expect($('[data-action="continue"]').textContent).toBe('繼續閱讀：一步一腳印');
   });
-  it('目錄、考考你、每日三問、關於本書不算「讀到哪」：去過這些頁，「繼續閱讀」還是原來那一頁', () => {
+  it('舊的紀錄停在「一步一腳印」（以前會把它也記成讀到的地方）：接最後翻到的新頁；一頁都沒翻過就是還沒開始', () => {
+    const at = (seen) => {
+      boot({ storage: memoryStorage({ [SAVE_KEY]: JSON.stringify({ v: 1, lamps: {}, seen, scenario: {}, match: false, last: 'land' }) }) });
+      return $('[data-action="continue"]')?.textContent ?? null;
+    };
+    expect(at(['ch01', 'ch02', 'ch03'])).toBe('繼續閱讀：第一篇 入則孝（二）');
+    expect(at(book.chapters.map((c) => c.id))).toBe('繼續閱讀：第七篇 餘力學文（二）');
+    expect(at([])).toBeNull();
+  });
+  it('目錄、一步一腳印、考考你、每日三問、關於本書不算「讀到哪」：去過這些頁，「繼續閱讀」還是原來那一頁', () => {
     app.go('ch/7');
-    for (const route of ['toc', 'quiz', 'daily', 'about']) app.go(route);
+    for (const route of ['toc', 'land', 'quiz', 'daily', 'about']) app.go(route);
     expect(store.getLast()).toBe('ch/7');
     app.go('');
     expect($('[data-action="continue"]').textContent).toBe('繼續閱讀：第三篇 謹（一）');
@@ -499,27 +506,25 @@ describe('腳印', () => {
     expect($$('.lamp.lit')).toHaveLength(1);
     expect($('.lamp-count').textContent).toBe('已走 1／6 步');
   });
-  it('只有一頁的篇：這一頁走完就出現訊息，「一步一腳印」開了一格，可以直接過去看', () => {
+  it('一頁走完就出現訊息，人留在這一頁：沒有連結把讀到一半的人帶走，格子照樣開一格', () => {
     app.go('ch/16');
     expect($('.lamps-done').hidden).toBe(true);
     $$('.lamp').slice(0, 3).forEach((p) => p.click());
     expect($('.lamps-done').hidden).toBe(true); // 還差一步
     $$('.lamp')[3].click();
     expect($('.lamps-done').hidden).toBe(false);
-    expect($('.lamps-done span').textContent).toBe('〈親仁〉走完了，「一步一腳印」開了一格。');
-    expect($('.lamps-done button').hidden).toBe(false);
-    expect($('.lamps-done button').textContent).toBe('去看看');
+    expect($('.lamps-done').textContent).toBe('〈親仁〉走完了。往下還有「生活裡的這一頁」。');
+    expect($$('.lamps-done button, .lamps-done a')).toHaveLength(0);
+    expect(window.location.hash).toBe('#/ch/16');
     expect(store.isPartComplete(book.chapters, 7)).toBe(true);
-    $('.lamps-done button').click();
-    expect(window.location.hash).toBe('#/land');
-    expect($$('.land-tile')[6].classList.contains('clear')).toBe(true); // 說開了一格，就真的開了那一格
+    app.go('land');
+    expect($$('.land-tile')[6].classList.contains('clear')).toBe(true);
   });
-  it('分成幾頁的篇：一頁走完時說這一篇還有別的頁，這時還沒開格子，也沒有「去看看」', () => {
+  it('分成幾頁的篇：每一頁說的都是自己這一頁；全部的頁都走完才開一格', () => {
     app.go('ch/5');
     $$('.lamp').forEach((p) => p.click());
     expect($('.lamps-done').hidden).toBe(false);
-    expect($('.lamps-done span').textContent).toBe('這一頁走完了。〈出則弟〉還有別的頁，全部走完就開一格。');
-    expect($('.lamps-done button').hidden).toBe(true);
+    expect($('.lamps-done').textContent).toBe('〈出則弟（一）〉走完了。往下還有「生活裡的這一頁」。');
     expect(store.isChapterComplete(page(5))).toBe(true);
     expect(store.isPartComplete(book.chapters, 3)).toBe(false);
     app.go('land');
@@ -529,31 +534,35 @@ describe('腳印', () => {
     $$('.lamp').slice(0, 5).forEach((p) => p.click());
     expect($('.lamps-done').hidden).toBe(true);
     $$('.lamp')[5].click();
-    expect($('.lamps-done span').textContent).toBe('〈出則弟〉走完了，「一步一腳印」開了一格。');
-    expect($('.lamps-done button').hidden).toBe(false);
-    app.go('ch/5'); // 回到第一頁，訊息也換成「走完了」
-    expect($('.lamps-done span').textContent).toBe('〈出則弟〉走完了，「一步一腳印」開了一格。');
-    expect($('.lamps-done button').hidden).toBe(false);
+    expect($('.lamps-done').textContent).toBe('〈出則弟（二）〉走完了。往下還有「生活裡的這一頁」。');
+    app.go('land');
+    expect($$('.land-tile')[2].classList.contains('clear')).toBe(true);
+    app.go('ch/5'); // 回到第一頁，訊息還在
+    expect($('.lamps-done').textContent).toBe('〈出則弟（一）〉走完了。往下還有「生活裡的這一頁」。');
   });
-  it('不照順序走也一樣：最後才走完的是中間那一頁，就在那一頁說這一篇走完了', () => {
+  it('不照順序走也一樣：最後才走完的是中間那一頁，那一篇照樣算走完', () => {
     lightPage(2); lightPage(4);
     app.go('ch/3');
     expect($('.lamps-done').hidden).toBe(true);
     $$('.lamp').forEach((p) => p.click());
-    expect($('.lamps-done span').textContent).toBe('〈入則孝〉走完了，「一步一腳印」開了一格。');
+    expect($('.lamps-done').hidden).toBe(false);
     expect(store.completedParts(book.chapters)).toEqual([2]);
   });
-  it('十八頁一頁一頁走完：每一頁說的都是自己這一篇；一篇的最後一頁走完才說開了一格', () => {
+  it('十八頁一頁一頁走完：訊息寫的是這一頁的頁名，「往下還有什麼」和接下來真正的標題一樣', () => {
     for (const ch of book.chapters) {
       app.go(`ch/${ch.no}`);
       expect($('.lamps-done').hidden, ch.id).toBe(true);
       $$('.lamp').forEach((p) => p.click());
       expect($('.lamps-done').hidden, ch.id).toBe(false);
-      const last = LAST_PAGE.includes(ch.no);
-      expect($('.lamps-done span').textContent, ch.id).toBe(last
-        ? `〈${ch.title}〉走完了，「一步一腳印」開了一格。`
-        : `這一頁走完了。〈${ch.title}〉還有別的頁，全部走完就開一格。`);
-      expect($('.lamps-done button').hidden, ch.id).toBe(!last);
+      // 經文後面、一直到情境題為止，每一段的標題都要在訊息裡（第 1 頁中間多了「全書八篇」）
+      const heads = [];
+      for (let sec = $('.sutra').nextElementSibling; ; sec = sec.nextElementSibling) {
+        heads.push(`「${sec.querySelector('h2').textContent}」`);
+        if (sec.classList.contains('scenario')) break;
+      }
+      expect(heads.length, ch.id).toBe(ch.no === 1 ? 2 : 1);
+      expect($('.lamps-done').textContent, ch.id).toBe(`〈${chapterTitle(ch)}〉走完了。往下還有${heads.join('和')}。`);
+      expect($$('.lamps-done button, .lamps-done a'), ch.id).toHaveLength(0);
     }
     expect(store.totalLit()).toBe(90);
     expect($('.tb-lamps').textContent).toBe('腳印 90／90');
@@ -874,7 +883,7 @@ describe('古今對照', () => {
     rightOf(left).click(); // 左邊那一句還選著，直接再點對的就行
     expect(left.disabled).toBe(true);
   });
-  it('八組全對：顯示完成並記錄，可以直接去看「一步一腳印」', () => {
+  it('八組全對：顯示完成並記錄，留在這一頁，格子照樣開一格', () => {
     app.go('match');
     expect($('.match-done').hidden).toBe(true);
     for (const left of $$('.match-left button').slice(0, 7)) { left.click(); rightOf(left).click(); }
@@ -887,9 +896,9 @@ describe('古今對照', () => {
     expect($('.match-done').textContent).toContain(book.match.done);
     expect($('.match-msg').textContent).toBe('');
     expect(store.isMatchDone()).toBe(true);
-    expect($('.match-done button').textContent).toBe('去看「一步一腳印」');
-    $('.match-done button').click();
-    expect(window.location.hash).toBe('#/land');
+    expect($$('.match-done button, .match-done a')).toHaveLength(0);
+    expect(window.location.hash).toBe('#/match');
+    app.go('land');
     expect($$('.land-tile')[8].classList.contains('clear')).toBe(true); // 「古今對照」那一格開了
   });
   it('完成過之後再進來：說明已經完成過，盤面重新開始，可以再玩一次', () => {
@@ -1066,6 +1075,43 @@ describe('一步一腳印', () => {
     app.go('land');
     $$('.land-actions button')[2].click();
     expect(window.location.hash).toBe('#/toc');
+  });
+  it('讀到一半過來看進度：最上面就有「回到」那一頁的按鈕，頁尾的上一頁也是那一頁', () => {
+    app.go('ch/3');
+    $('.tb-lamps').click();
+    expect(window.location.hash).toBe('#/land');
+    expect($('[data-action="back"]').textContent).toBe('‹ 回到「入則孝（二）」');
+    expect($('.land').firstElementChild).toBe($('[data-action="back"]')); // 不用往下找
+    expect($('[data-action="prev"]').textContent).toBe('‹ 入則孝（二）');
+    $('[data-action="back"]').click();
+    expect(window.location.hash).toBe('#/ch/3');
+    $('.tb-lamps').click();
+    $('[data-action="prev"]').click();
+    expect(window.location.hash).toBe('#/ch/3');
+  });
+  it('中間繞去目錄、每日三問、考考你，還是回得到原來讀的那一頁', () => {
+    app.go('ch/8'); app.go('toc'); app.go('land');
+    expect($('[data-action="back"]').textContent).toBe('‹ 回到「謹（二）」');
+    app.go('daily'); app.go('quiz'); app.go('land');
+    $('[data-action="back"]').click();
+    expect(window.location.hash).toBe('#/ch/8');
+  });
+  it('照順序讀完過來的人不會看到「回到」；還沒讀過、直接從目錄過來的也沒有', () => {
+    app.go('toc'); app.go('land');
+    expect($('[data-action="back"]')).toBeNull();
+    app.go('match');
+    $('[data-action="next"]').click();
+    expect(window.location.hash).toBe('#/land');
+    expect($('[data-action="back"]')).toBeNull();
+    expect($('[data-action="prev"]').textContent).toBe('‹ 古今對照');
+  });
+  it('最後一頁的按鈕跳過「古今對照」直接過來：可以回到最後一頁，不會漏掉中間那一頁', () => {
+    app.go('ch/18');
+    $('.cta:not(.quiz-cta) button').click();
+    expect(window.location.hash).toBe('#/land');
+    expect($('[data-action="back"]').textContent).toBe('‹ 回到「餘力學文（二）」');
+    $('[data-action="back"]').click();
+    expect(window.location.hash).toBe('#/ch/18');
   });
   it('從這裡進「考考你」，範圍是全部（先前選過的篇不留著）', () => {
     app.go('ch/4');

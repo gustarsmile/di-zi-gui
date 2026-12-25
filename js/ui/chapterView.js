@@ -25,6 +25,9 @@ const PART_GIST = [
 
 // 腳印清單上方的提示
 const LIST_HINT = '點一下，看白話，往前走一步。';
+// 經文後面兩段的標題（腳印走完時的訊息也會提到）
+const OVERVIEW_TITLE = '全書八篇';
+const SCENARIO_TITLE = '生活裡的這一頁';
 
 // 這一頁屬於第幾篇：總敘是「開篇」，其餘是第一篇到第七篇
 export function partLabel(part) {
@@ -53,7 +56,7 @@ function passageBlock(block, glossary, plainNodes, raws) {
 // 腳印清單：一列是四句十二個字（排成兩行，像課本那樣），點了才走一步、才顯示白話。
 // 程式裡的名字沿用《太上感應篇》那本的「燈」（lamps、lit）
 function lampsBlock(block, ch, ctx, raws) {
-  const { store, book, go } = ctx;
+  const { store, book } = ctx;
   const total = block.items.length;
   const box = el('div', `lamps tone-${block.tone}`);
 
@@ -63,19 +66,13 @@ function lampsBlock(block, ch, ctx, raws) {
   box.appendChild(head);
   box.appendChild(el('p', 'hint', LIST_HINT));
 
-  const done = el('p', 'lamps-done');
-  const doneText = el('span');
-  const doneLink = button('去看看', 'link', () => go('land'));
-  append(done, doneText, doneLink);
+  // 只告訴他往下還有什麼，不放連結：這時候人還在讀，被帶到「一步一腳印」就中斷了
+  const rest = ch.kind === 'intro' ? `「${OVERVIEW_TITLE}」和「${SCENARIO_TITLE}」` : `「${SCENARIO_TITLE}」`;
+  const done = el('p', 'lamps-done', `〈${chapterTitle(ch)}〉走完了。往下還有${rest}。`);
 
   const refresh = () => {
     count.textContent = `已走 ${store.litCount(ch.id)}／${total} 步`;
-    const pageDone = store.isChapterComplete(ch);
-    const partDone = store.isPartComplete(book.chapters, ch.part);
-    done.hidden = !pageDone;
-    doneLink.hidden = !partDone;
-    if (partDone) doneText.textContent = `〈${ch.title}〉走完了，「一步一腳印」開了一格。`;
-    else if (pageDone) doneText.textContent = `這一頁走完了。〈${ch.title}〉還有別的頁，全部走完就開一格。`;
+    done.hidden = !store.isChapterComplete(ch);
   };
 
   // 清單長的時候可以分成幾組，各有小標；每一組是一個 <ol>
@@ -133,7 +130,7 @@ function lampsBlock(block, ch, ctx, raws) {
 function scenarioSection(ch, ctx) {
   const { store } = ctx;
   const sec = el('section', 'scenario');
-  append(sec, el('h2', null, '生活裡的這一頁'), el('p', 'prompt', ch.scenario.prompt));
+  append(sec, el('h2', null, SCENARIO_TITLE), el('p', 'prompt', ch.scenario.prompt));
   const reply = el('p', 'reply');
   reply.hidden = true;
   reply.setAttribute('aria-live', 'polite');
@@ -173,7 +170,7 @@ function partProgress(ctx, part) {
 function overviewSection(ctx) {
   const { book, go } = ctx;
   const sec = el('section', 'overview');
-  sec.appendChild(el('h2', null, '全書八篇'));
+  sec.appendChild(el('h2', null, OVERVIEW_TITLE));
   for (const [title, parts] of OVERVIEW_GROUPS) {
     sec.appendChild(el('h3', 'overview-group', title));
     const wrap = el('div', 'overview-chips');

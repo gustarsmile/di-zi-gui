@@ -479,11 +479,11 @@ describe('開著注音時，腳印照常可以走', () => {
     }
     expect(store.litCount('ch06')).toBe(3);
   });
-  it('一篇全部走完，照樣出現「開了一格」的訊息', () => {
+  it('一頁全部走完，照樣出現走完的訊息', () => {
     app.go('ch/16'); // 〈親仁〉只有這一頁
     $$('.lamp').forEach((l) => l.click());
     expect($('.lamps-done').hidden).toBe(false);
-    expect($('.lamps-done').textContent).toContain('〈親仁〉走完了，「一步一腳印」開了一格。');
+    expect($('.lamps-done').textContent).toContain('〈親仁〉走完了。');
     expect(store.isPartComplete(book.chapters, 7)).toBe(true);
   });
   it('開關注音不會動到已經走過的腳印和展開的白話', () => {

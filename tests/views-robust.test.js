@@ -170,6 +170,11 @@ describe('左右滑翻頁', () => {
     expect($('.quiz-lead').textContent).toBe(before);
     expect($('.quiz-feedback').hidden).toBe(true); // 滑過不算作答
   });
+  it('讀到一半去「一步一腳印」看進度，右滑回到原來那一頁，不是最後一頁', () => {
+    app.go('ch/3'); app.go('land');
+    swipe(120, 300, { target: $('.land h1') });
+    expect(window.location.hash).toBe('#/ch/3');
+  });
   it('touchcancel 之後的 touchend 不算數', () => {
     app.go('ch/3');
     touch('touchstart', $('.view'), [pt(300, 300)]);
@@ -206,6 +211,9 @@ describe('鍵盤翻頁', () => {
     expect(window.location.hash).toBe('#/match');
     key('ArrowLeft');
     expect(window.location.hash).toBe('#/ch/18');
+    app.go('ch/3'); app.go('land'); // 讀到一半過來看進度的，左鍵回到原來那一頁
+    key('ArrowLeft');
+    expect(window.location.hash).toBe('#/ch/3');
   });
   it('從封面按右鍵到第一頁；第一頁按左鍵回封面，再按就不動', () => {
     key('ArrowRight');

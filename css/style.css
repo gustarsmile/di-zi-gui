@@ -385,6 +385,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
 /* ── 一步一腳印：一幅畫蓋著 3 列 × 3 欄、共九格還沒開的石板 ── */
+.land-back { margin-bottom: 18px; } /* 「考考你」的選單也用 */
 .land-frame { position: relative; aspect-ratio: 3 / 2; margin: 12px 0; overflow: hidden; border: 1px solid var(--gold-2); border-radius: 12px; box-shadow: 0 8px 22px rgba(74, 26, 16, 0.2); }
 .land-frame img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .land-frame .zoom-btn { position: absolute; top: 0; left: 0; }

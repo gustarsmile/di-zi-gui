@@ -91,6 +91,8 @@ export function createStore(storage) {
       change(() => { if (!s.seen.includes(chId)) s.seen.push(chId); });
     },
     isSeen,
+    // 最後翻到的新頁（第一次翻到才記，回頭重看的不算）
+    lastSeen: () => s.seen[s.seen.length - 1] ?? null,
 
     setScenario(chId, i) {
       if (!isIndex(i)) return;

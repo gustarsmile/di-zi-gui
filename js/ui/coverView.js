@@ -4,7 +4,7 @@ import { plotCount } from '../book.js';
 import { parseRoute, toHash } from '../router.js';
 import { partLabel } from './chapterView.js';
 
-// 「繼續閱讀」按鈕上的文字：第一篇 入則孝（二）／古今對照／一步一腳印
+// 「繼續閱讀」按鈕上的文字：第一篇 入則孝（二）／古今對照
 function lastLabel(ctx, route) {
   const r = parseRoute(toHash(route), ctx.book.chapters.length);
   if (r.name === 'ch') return `${partLabel(ctx.book.chapters[r.no - 1].part)} ${ctx.routeTitle(route)}`;
@@ -26,8 +26,8 @@ export function renderCover(root, ctx) {
   );
 
   const actions = el('div', 'cover-actions');
-  const last = store.getLast();
-  if (ctx.isPage(last)) {
+  const last = ctx.resume();
+  if (last != null) {
     actions.appendChild(button(`繼續閱讀：${lastLabel(ctx, last)}`, 'btn primary', () => go(last), 'continue'));
     actions.appendChild(button('從頭開始', 'btn', () => go('ch/1'), 'start'));
   } else {
