@@ -2,6 +2,7 @@
 // 實際使用時才會遇到的狀況：手機觸控、放著過夜、開兩個分頁、嵌在別的網頁裡、鍵盤操作。
 // （同系列前幾本獨立程式審查找到的問題，一條一組測試。）
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { loadBookFromDisk, loadSampleBook, SAMPLE, memoryStorage } from './helpers/loadBook.js';
 import { createApp } from '../js/app.js';
 import { createStore } from '../js/state.js';
@@ -72,6 +73,11 @@ afterEach(async () => {
 });
 
 describe('左右滑翻頁', () => {
+  it('有觸控螢幕的電腦：關掉瀏覽器自己的「滑回上一頁」，不然往右滑會被帶回剛剛看的那一頁。沒有觸控螢幕的不動它', () => {
+    const css = readFileSync('css/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/@media \(any-pointer: coarse\) \{\s*html \{ overscroll-behavior-x: none; \}\s*\}/);
+    expect(css.match(/overscroll-behavior/g)).toHaveLength(1);
+  });
   it('單指快速左滑到下一頁、右滑回上一頁', () => {
     app.go('ch/3');
     swipe(300, 120);

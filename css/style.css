@@ -32,6 +32,8 @@
 [hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; }
+/* 左右滑是翻頁（js/app.js）。有觸控螢幕的電腦，瀏覽器會同時當成「滑回上一頁」，把讀者帶回剛剛看的那一頁 */
+@media (any-pointer: coarse) { html { overscroll-behavior-x: none; } }
 
 body {
   margin: 0;
