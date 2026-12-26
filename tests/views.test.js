@@ -1315,7 +1315,7 @@ describe('關於本書', () => {
     app.go('about');
     expect($('.about .ch-kicker').textContent).toBe('版權頁');
     expect($('.about h1').textContent).toBe('關於本書');
-    expect(texts('.about-sec h2')).toEqual(['發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話、註解與情境題', '注音、插圖與朗讀', '流通', '你的紀錄']);
+    expect(texts('.about-sec h2')).toEqual(['發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話、註解與情境題', '注音、拼音、插圖與朗讀', '流通', '你的紀錄']);
     for (const s of ['李毓秀', '賈存仁', '訓蒙文', '1,080 字', '維基文庫', '《論語・學而》', '公有領域', '非營利', 'AI', '不會上傳', '蔬米 OMILKYWAY']) {
       expect(text(), s).toContain(s);
     }
@@ -1375,7 +1375,7 @@ describe('關於本書', () => {
   });
   it('說的那兩個讀音，和注音資料一致', () => {
     app.go('about');
-    expect(text()).toContain('「孝弟」的「弟」讀ㄊㄧˋ、「勿見能」的「見」讀ㄒㄧㄢˋ');
+    expect(text()).toContain('「孝弟」的「弟」讀ㄊㄧˋ（tì）、「勿見能」的「見」讀ㄒㄧㄢˋ（xiàn）');
     const zhuyin = loadZhuyinFromDisk();
     expect(annotate('首孝弟，', zhuyin)[2]).toBe('ㄊㄧˋ');
     expect(annotate('勿見能。', zhuyin)[1]).toBe('ㄒㄧㄢˋ');

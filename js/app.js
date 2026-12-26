@@ -41,9 +41,9 @@ function detectEmbedded(win) {
   try { return win.self !== win.top; } catch { return true; }
 }
 
-// zhuyin 是注音資料（js/data/zhuyin.json），沒有就沒有「注音」開關；prefs 沒給就用不保存的
+// zhuyin 是注音資料（js/data/zhuyin.json），沒有就沒有「標音」開關；pinyin 是拼音（js/data/pinyin.json），沒有就少「拼音」這個選項；prefs 沒給就用不保存的
 export function createApp({
-  root, book, store, daily, speech, zhuyin = null, prefs = createPrefs(null),
+  root, book, store, daily, speech, zhuyin = null, pinyin = null, prefs = createPrefs(null),
   win = globalThis.window, embedded = detectEmbedded(win),
 }) {
   const doc = root.ownerDocument;
@@ -75,7 +75,7 @@ export function createApp({
 
   const resume = () => resumeRoute(book.chapters, store);
   const ctx = {
-    book, store, daily, speech, zhuyin, prefs, go, refreshTopbar, embedded,
+    book, store, daily, speech, zhuyin, pinyin, prefs, go, refreshTopbar, embedded,
     // 「考考你」要考哪幾篇：從某一篇的最後一頁點進去時先選好那一篇；null 是全部
     quiz: { parts: null },
     routeTitle: (route) => routeTitle(book, route),

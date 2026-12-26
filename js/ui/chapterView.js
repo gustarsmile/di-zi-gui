@@ -3,6 +3,7 @@ import { rawWithTerms } from './gloss.js';
 import { lampList, partChapters, chapterTitle, chapterRaw, splitSentences, rowPlain, rowBreak } from '../book.js';
 import { PARTS } from '../config.js';
 import { annotateForDisplay } from '../zhuyin.js';
+import { annotatePinyin, noteWithPinyin } from '../pinyin.js';
 
 // 「全書八篇」一覽：怎麼分組、每一篇一句話（tocView.js 的小標和這裡的分組一致）
 export const OVERVIEW_GROUPS = [
@@ -41,11 +42,14 @@ function isReading(e) {
   return String(globalThis.getSelection?.() ?? '') !== '';
 }
 
+// 註解裡寫了「讀作ㄊㄧˋ」的，後面補上拼音
+const noteReader = (ctx) => (entry) => noteWithPinyin(entry.note, ctx.pinyin, entry.term);
+
 // 一段原文＋註解框＋白話（這本書目前每一頁都是腳印清單，沒有用到；保留和同系列一樣的寫法）。
 // raws 收集這一頁每一筆原文（開關注音時要一筆一筆重畫）
-function passageBlock(block, glossary, plainNodes, raws) {
+function passageBlock(block, glossary, plainNodes, raws, noteText) {
   const box = el('div', 'passage');
-  const { node, note, setReadings } = rawWithTerms(block.raw, block.terms, glossary);
+  const { node, note, setReadings } = rawWithTerms(block.raw, block.terms, glossary, { noteText });
   raws.push({ raw: block.raw, setReadings });
   const plain = el('p', 'plain', block.plain);
   plainNodes.push(plain);
@@ -91,7 +95,7 @@ function lampsBlock(block, ch, ctx, raws) {
     const lamp = el('button', 'lamp');
     lamp.type = 'button';
     lamp.setAttribute('aria-label', `第 ${i + 1} 步`);
-    const { node, note, setReadings } = rawWithTerms(item.raw, item.terms, book.glossary, { breakAt: rowBreak(item.raw) });
+    const { node, note, setReadings } = rawWithTerms(item.raw, item.terms, book.glossary, { breakAt: rowBreak(item.raw), noteText: noteReader(ctx) });
     raws.push({ raw: item.raw, setReadings });
     const plain = el('div', 'plain');
     plain.appendChild(el('p', null, rowPlain(item)));
@@ -226,27 +230,42 @@ function speakButton(ch, ctx) {
   return b;
 }
 
-// 「注音：開／關」：只有原文加注音，白話、註解都不加。狀態記在偏好裡，換頁、重開都記得。
-// 沒有注音資料（zhuyin.json 讀不到）就沒有這顆按鈕
-function zhuyinToggle(ctx, section, raws) {
-  const { zhuyin, prefs } = ctx;
+// 「標音」：關／注音／拼音，三選一。只有原文加標音，白話、註解都不加。狀態記在偏好裡，換頁、重開都記得。
+// 沒有注音資料就沒有這一組；沒有拼音資料就只有「關」和「注音」
+const MARK_LABELS = { off: '關', zhuyin: '注音', pinyin: '拼音' };
+function marksToggle(ctx, section, raws) {
+  const { zhuyin, pinyin, prefs } = ctx;
   if (!zhuyin) return null;
-  let shown = false;
-  const b = button(null, 'btn small', () => {
-    prefs.setZhuyin(!shown);
-    show(prefs.getZhuyin());
-  }, 'toggle-zhuyin');
-  function show(on) {
-    b.textContent = on ? '注音：開' : '注音：關';
-    b.setAttribute('aria-pressed', String(on));
-    section.classList.toggle('zhuyin-on', on); // 開注音時字放大、行距拉開（css/style.css）
-    if (on !== shown) for (const r of raws) r.setReadings(on ? annotateForDisplay(r.raw, zhuyin) : null);
-    shown = on;
+  const readers = { zhuyin: (raw) => annotateForDisplay(raw, zhuyin) };
+  if (pinyin) readers.pinyin = (raw) => annotatePinyin(raw, zhuyin, pinyin);
+  let shown = 'off';
+  const group = el('div', 'marks');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', '標音');
+  group.appendChild(el('span', 'marks-label', '標音'));
+  const buttons = ['off', ...Object.keys(readers)].map((marks) => {
+    // 再按一次正在用的那一種，也是關掉
+    const b = button(MARK_LABELS[marks], 'marks-btn', () => {
+      prefs.setMarks(marks === shown ? 'off' : marks);
+      show(prefs.getMarks());
+    }, `marks-${marks}`);
+    group.appendChild(b);
+    return [marks, b];
+  });
+  function show(wanted) {
+    const marks = readers[wanted] ? wanted : 'off';
+    for (const [m, b] of buttons) b.setAttribute('aria-pressed', String(m === marks));
+    // 開標音時字放大、行距拉開（css/style.css）
+    section.classList.toggle('marks-on', marks !== 'off');
+    section.classList.toggle('zhuyin-on', marks === 'zhuyin');
+    section.classList.toggle('pinyin-on', marks === 'pinyin');
+    if (marks !== shown) for (const r of raws) r.setReadings(readers[marks] ? readers[marks](r.raw) : null, marks);
+    shown = marks;
   }
-  // 開著注音時複製原文：注音欄是絕對定位的區塊，瀏覽器把選取的字轉成文字時，會在每個字後面多塞一個換行。
+  // 開著標音時複製原文：標音是絕對定位的區塊，瀏覽器把選取的字轉成文字時，會在每個字後面多塞一個換行。
   // 複製的那一刻先把注音藏起來（.zhuyin-copy）再取文字，貼出去的就和沒開注音時一樣。同步做完，畫面不會閃
   section.addEventListener('copy', (e) => {
-    if (!shown || !e.clipboardData) return;
+    if (shown === 'off' || !e.clipboardData) return;
     section.classList.add('zhuyin-copy');
     const text = String(globalThis.getSelection?.() ?? '');
     section.classList.remove('zhuyin-copy');
@@ -254,8 +273,8 @@ function zhuyinToggle(ctx, section, raws) {
     e.clipboardData.setData('text/plain', text);
     e.preventDefault();
   });
-  show(prefs.getZhuyin());
-  return b;
+  show(prefs.getMarks());
+  return group;
 }
 
 export function renderChapter(root, ctx, no) {
@@ -270,7 +289,7 @@ export function renderChapter(root, ctx, no) {
   const side = el('div', 'ch-side');
   const header = el('header', 'ch-head');
   append(header, el('p', 'ch-kicker', partLabel(ch.part)), el('h1', null, chapterTitle(ch)), el('p', 'ch-sub', ch.subtitle));
-  append(side, header, artFigure(ch.art, ch.alt), el('p', 'lead', ch.lead));
+  append(side, header, artFigure(ch.art, ch.alt), el('p', 'lead', noteWithPinyin(ch.lead, ctx.pinyin)));
 
   // 右欄：原文與互動
   const main = el('div', 'ch-main');
@@ -278,7 +297,7 @@ export function renderChapter(root, ctx, no) {
   const plainNodes = [];
   const raws = [];
   const blocks = ch.blocks.map((block) => (block.type === 'passage'
-    ? passageBlock(block, book.glossary, plainNodes, raws)
+    ? passageBlock(block, book.glossary, plainNodes, raws, noteReader(ctx))
     : lampsBlock(block, ch, ctx, raws)));
 
   const tools = el('div', 'sec-tools');
@@ -293,7 +312,7 @@ export function renderChapter(root, ctx, no) {
     }, 'toggle-plain');
     toggle.setAttribute('aria-pressed', 'true');
   }
-  append(tools, speakButton(ch, ctx), zhuyinToggle(ctx, text, raws), toggle);
+  append(tools, speakButton(ch, ctx), marksToggle(ctx, text, raws), toggle);
   append(text, append(el('div', 'sec-head'), el('h2', null, '原文'), tools), ...blocks);
   main.appendChild(text);
 

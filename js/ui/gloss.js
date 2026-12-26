@@ -31,6 +31,17 @@ function zhuyinUnit(ch, reading) {
   return ruby;
 }
 
+// 一個字＋它上面的漢語拼音：<ruby class="py">字<rt><span class="py-text">dì</span></rt></ruby>
+// 定位一樣放在 rt 裡面的那一層（理由同上）
+function pinyinUnit(ch, reading) {
+  const rt = el('rt');
+  rt.appendChild(el('span', 'py-text', reading));
+  const ruby = el('ruby', 'py', ch);
+  ruby.appendChild(rt);
+  return ruby;
+}
+const UNITS = { zhuyin: zhuyinUnit, pinyin: pinyinUnit };
+
 // 找出每個詞條在 raw 裡第一個「不和別的詞條重疊」的位置
 function locate(raw, termKeys, glossary) {
   const ranges = [];
@@ -51,14 +62,14 @@ function locate(raw, termKeys, glossary) {
 
 // 把一小段原文放進 host。readings 是這一小段每個字的讀音（標點是 null）；沒有 readings 就是純文字。
 // 連續沒有讀音的字（標點）合成一個文字節點
-function fill(host, text, readings) {
+function fill(host, text, readings, unit) {
   if (!readings) { host.appendChild(document.createTextNode(text)); return; }
   let plain = '';
   const flush = () => { if (plain) host.appendChild(document.createTextNode(plain)); plain = ''; };
   [...text].forEach((ch, i) => {
     if (!readings[i]) { plain += ch; return; }
     flush();
-    host.appendChild(zhuyinUnit(ch, readings[i]));
+    host.appendChild(unit(ch, readings[i]));
   });
   flush();
 }
@@ -67,8 +78,9 @@ function fill(host, text, readings) {
 // 換行只是多一個 <br>，不增刪任何字。
 // 回傳 { node, note, setReadings }：
 //   node 放原文，note 是這一段共用的註解框（一次只開一個詞），
-//   setReadings(讀音陣列) 加上注音、setReadings(null) 拿掉。讀音陣列和 raw 一樣長，一個字一格（js/zhuyin.js 的 annotate）
-export function rawWithTerms(raw, termKeys, glossary, { breakAt = -1 } = {}) {
+//   setReadings(讀音陣列, 'zhuyin' 或 'pinyin') 加上標音、setReadings(null) 拿掉。
+//   noteText(詞條) 是註解要顯示的文字，預設就是資料裡的 note。讀音陣列和 raw 一樣長，一個字一格（js/zhuyin.js 的 annotate）
+export function rawWithTerms(raw, termKeys, glossary, { breakAt = -1, noteText = (entry) => entry.note } = {}) {
   const node = el('span', 'raw');
   const note = el('div', 'gloss-note');
   note.hidden = true;
@@ -99,7 +111,7 @@ export function rawWithTerms(raw, termKeys, glossary, { breakAt = -1 } = {}) {
       close();
       note.textContent = '';
       note.appendChild(el('strong', null, r.entry.term));
-      note.appendChild(document.createTextNode(`　${r.entry.note}`));
+      note.appendChild(document.createTextNode(`　${noteText(r.entry)}`));
       note.hidden = false;
       term.setAttribute('aria-expanded', 'true');
       open = term;
@@ -133,7 +145,7 @@ export function rawWithTerms(raw, termKeys, glossary, { breakAt = -1 } = {}) {
     }
   }
 
-  function setReadings(readings) {
+  function setReadings(readings, kind = 'zhuyin') {
     node.textContent = '';
     let at = 0; // 這一片的第一個字是 raw 的第幾個字
     for (const piece of pieces) {
@@ -141,7 +153,7 @@ export function rawWithTerms(raw, termKeys, glossary, { breakAt = -1 } = {}) {
       const size = [...piece.text].length;
       const host = piece.term || node;
       if (piece.term) { piece.term.textContent = ''; node.appendChild(piece.term); }
-      fill(host, piece.text, readings ? readings.slice(at, at + size) : null);
+      fill(host, piece.text, readings ? readings.slice(at, at + size) : null, UNITS[kind]);
       at += size;
     }
   }

@@ -255,10 +255,26 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .lamp-body { container-type: inline-size; }
 .zhuyin-on .lamp-row .raw-line { font-size: min(1.5rem, 7.9cqw); }
 /* 開注音時把位置讓給字：清單往左右各多用 8px，腳印縮小一點。390px 寬的手機上字級才到得了 1.5rem（和同系列其他幾本一樣大） */
-.zhuyin-on .lamp-list { margin: 0 -8px; }
-.zhuyin-on .lamp-row { gap: 8px; }
-.zhuyin-on .lamp { flex-basis: 30px; width: 30px; height: 30px; margin-top: 9px; background-size: 18px, auto; }
-.zhuyin-on .lamp.lit { background-size: 20px, auto; }
+.marks-on .lamp-list { margin: 0 -8px; }
+.marks-on .lamp-row { gap: 8px; }
+.marks-on .lamp { flex-basis: 30px; width: 30px; height: 30px; margin-top: 9px; background-size: 18px, auto; }
+.marks-on .lamp.lit { background-size: 20px, auto; }
+/* ── 漢語拼音（「標音：拼音」時）：排在每個字的上方 ──
+   和注音一樣自己排：字左右各留 0.21em，每個字一樣寬（1.42em），最長的 zhuāng、chuáng 也放得下，字才排得整齊。
+   高低從字的正中央往上算（每套字型的上緣不一樣高，正中央差不多）。
+   定位寫在 .py-text，不寫在 rt（理由見上面的 Safari 說明） */
+.raw ruby.py { padding: 0 0.21em; }
+.raw .py rt { font-size: 0.42em; }
+.raw .py-text { position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - 1.95em)); white-space: nowrap; }
+/* 一行大約 10.6 個字寬，比注音窄，手機上一樣排得下 */
+.pinyin-on .raw-line, .pinyin-on .lamp-row .raw-line { font-size: clamp(1.05rem, 5.8vw, 1.5rem); line-height: 2.3; letter-spacing: 0; }
+.pinyin-on .lamp-row .raw-line { font-size: min(1.5rem, 9.2cqw); }
+/* 標音的三選一 */
+.marks { display: inline-flex; align-items: stretch; min-height: 34px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-size: 0.85rem; }
+.marks-label { display: flex; align-items: center; padding: 0 4px 0 12px; color: var(--ink-2); }
+.marks-btn { padding: 4px 11px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.marks-btn[aria-pressed="true"] { background: var(--gold-3); font-weight: 700; }
+.marks-btn:focus-visible { outline-offset: -3px; }
 .gloss-note {
   margin-top: 8px;
   padding: 8px 12px;
