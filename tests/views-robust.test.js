@@ -357,6 +357,16 @@ describe('同時開兩個分頁', () => {
 });
 
 describe('嵌在別的網頁裡（iframe）', () => {
+  it('有觸控螢幕的電腦：在文章裡的書上往右滑是翻書，不能把整篇文章帶走', () => {
+    boot({ embedded: true });
+    expect(document.documentElement.classList.contains('embedded')).toBe(true);
+    boot();
+    expect(document.documentElement.classList.contains('embedded')).toBe(false); // 直接開書的人不受影響
+    // 只給有滑鼠或觸控板的電腦：手機加了這條，兩指放大之後就不能一指左右移動畫面
+    const css = readFileSync('css/style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/@media \(any-pointer: coarse\) and \(any-pointer: fine\) \{\s*html\.embedded \{ touch-action: pan-y pinch-zoom; \}\s*\}/);
+    expect(css.match(/touch-action/g)).toHaveLength(1);
+  });
   it('翻頁用 replace，不替外面的網頁多塞「上一頁」', () => {
     boot({ embedded: true });
     const replace = vi.spyOn(window.location, 'replace').mockImplementation((h) => { window.location.hash = h; });

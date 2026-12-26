@@ -34,6 +34,9 @@
 html { -webkit-text-size-adjust: 100%; }
 /* 左右滑是翻頁（js/app.js）。有觸控螢幕的電腦，瀏覽器會同時當成「滑回上一頁」，把讀者帶回剛剛看的那一頁 */
 @media (any-pointer: coarse) { html { overscroll-behavior-x: none; } }
+/* 書嵌在文章裡、又和文章同一個主網域時，Chrome 不看上面那條，會把整篇文章帶走，要靠 touch-action 擋。
+   只給有滑鼠或觸控板的電腦：手機加了這條，兩指放大之後就不能一指左右移動畫面 */
+@media (any-pointer: coarse) and (any-pointer: fine) { html.embedded { touch-action: pan-y pinch-zoom; } }
 
 body {
   margin: 0;

@@ -66,6 +66,7 @@ export function createApp({
   const view = el('div', 'view');
   root.textContent = '';
   append(root, topbar, view);
+  doc.documentElement.classList.toggle('embedded', embedded); // 給樣式用：在文章裡左右滑，不能把整篇文章帶走
 
   function refreshTopbar() {
     const n = store.totalLit();
