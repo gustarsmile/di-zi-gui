@@ -124,6 +124,22 @@ describe('「標音」三選一', () => {
     }
     expect(JSON.parse(storage.getItem(PREFS_KEY))).toEqual({ v: 1, marks: 'pinyin' });
   });
+  it('「僅供參考」的說明：開著標音才有一行小字，換頁也一樣；「關於本書」有完整的說明', () => {
+    const note = () => root.querySelector('.marks-note');
+    expect(note().hidden).toBe(true);
+    for (const m of ['zhuyin', 'pinyin']) {
+      btn(m).click();
+      expect(note().hidden).toBe(false);
+      expect(note().textContent).toBe('注音、拼音僅供參考。');
+    }
+    app.go('ch/2');
+    expect(note().hidden).toBe(false);
+    btn('off').click();
+    expect(note().hidden).toBe(true);
+    app.go('about');
+    expect(root.textContent).toContain('注音和拼音僅供參考');
+    expect(root.textContent).toContain('請以他們的讀法為準');
+  });
   it('以前開著注音的人，進來還是注音', () => {
     boot({ saved: { v: 1, zhuyin: true } });
     expect(pressed()).toEqual(['zhuyin']);

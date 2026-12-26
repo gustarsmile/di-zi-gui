@@ -203,7 +203,7 @@ function speakButton(ch, ctx) {
 // 「標音」：關／注音／拼音，三選一。只有原文加標音，白話、註解都不加。狀態記在偏好裡，換頁、重開都記得。
 // 沒有注音資料（zhuyin.json 讀不到）就沒有這一組；拼音是由注音轉寫的
 const MARK_LABELS = { off: '關', zhuyin: '注音', pinyin: '拼音' };
-function marksToggle(ctx, section, raws) {
+function marksToggle(ctx, section, raws, note) {
   const { zhuyin, prefs } = ctx;
   if (!zhuyin) return null;
   const readers = {
@@ -229,6 +229,7 @@ function marksToggle(ctx, section, raws) {
     for (const [m, b] of buttons) b.setAttribute('aria-pressed', String(m === marks));
     // 開標音時字放大、行距拉開（css/style.css）
     section.classList.toggle('marks-on', marks !== 'off');
+    note.hidden = marks === 'off';
     section.classList.toggle('zhuyin-on', marks === 'zhuyin');
     section.classList.toggle('pinyin-on', marks === 'pinyin');
     if (marks !== shown) for (const r of raws) r.setReadings(readers[marks] ? readers[marks](r.raw) : null, marks);
@@ -282,8 +283,11 @@ export function renderChapter(root, ctx, no) {
     }, 'toggle-plain');
     toggle.setAttribute('aria-pressed', 'true');
   }
-  append(tools, speakButton(ch, ctx), marksToggle(ctx, text, raws), toggle);
-  append(text, append(el('div', 'sec-head'), el('h2', null, '原文'), tools), ...blocks);
+  // 開著標音才出現的一行小字；完整的說明在「關於本書」
+  const marksNote = el('p', 'marks-note', '注音、拼音僅供參考。');
+  marksNote.hidden = true;
+  append(tools, speakButton(ch, ctx), marksToggle(ctx, text, raws, marksNote), toggle);
+  append(text, append(el('div', 'sec-head'), el('h2', null, '原文'), tools), marksNote, ...blocks);
   main.appendChild(text);
 
   if (ch.kind === 'intro') main.appendChild(overviewSection(ctx));

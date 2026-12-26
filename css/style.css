@@ -275,6 +275,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .marks-btn { padding: 4px 11px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .marks-btn[aria-pressed="true"] { background: var(--gold-3); font-weight: 700; }
 .marks-btn:focus-visible { outline-offset: -3px; }
+.marks-note { margin: -6px 0 12px; font-size: 0.82rem; text-align: right; color: var(--ink-2); }
 .gloss-note {
   margin-top: 8px;
   padding: 8px 12px;
