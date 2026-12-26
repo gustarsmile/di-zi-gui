@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// 漢語拼音：由注音轉寫，兩岸讀音不同的字另外標；「標音」三選一的「拼音」
+// 漢語拼音：由注音轉寫，聲母或韻母兩岸不同的字另外標；「標音」三選一的「拼音」
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { loadBookFromDisk, loadZhuyinFromDisk, loadPinyinFromDisk, fetchJsonFromDisk, memoryStorage } from './helpers/loadBook.js';
 import { toPinyin, annotatePinyin, noteWithPinyin, loadPinyin } from '../js/pinyin.js';
@@ -34,22 +34,26 @@ describe('兩岸讀音不同的字', () => {
     const raw = raws.find((r) => r.includes(sentence));
     return annotatePinyin(raw, zhuyin, pinyin)[raw.indexOf(sentence) + sentence.indexOf(ch)];
   };
-  // 2026-12-26 用《通用規範漢字字典》（2013）和《現代漢語詞典》（1983）逐字比對過全文
   const cases = [
-    ['夏則凊', '凊', 'qìng'], ['惜此時', '惜', 'xī'], ['可馴致', '馴', 'xùn'], ['下稱家', '稱', 'chèn'], ['步從容', '從', 'cóng'], ['行高者', '行', 'xíng'],
+    // 聲母或韻母不同：用大陸的讀音（《通用規範漢字字典》2013、《現代漢語詞典》1983）
+    ['夏則凊', '凊', 'qìng'], ['下稱家', '稱', 'chèn'],
+    // 只差聲調：以注音為準（書的主人 2026-12-26 定案；大陸讀 xī、xùn、cóng、xíng）
+    ['惜此時', '惜', 'xí'], ['可馴致', '馴', 'xún'], ['步從容', '從', 'cōng'], ['行高者', '行', 'xìng'],
     // 同一個字在別處照原來的讀音
     ['稱尊長', '稱', 'chēng'], ['行勿懶', '行', 'xíng'],
-    // 字典沒有列這個音，依字義保留
+    // 大陸的字典沒有列這個音，照注音
     ['首孝弟', '弟', 'tì'], ['勿跛倚', '跛', 'bì'],
   ];
   for (const [sentence, ch, want] of cases) it(`${sentence}：${ch} ${want}`, () => expect(readingOf(sentence, ch)).toBe(want));
 
-  it('表裡的每一條都用得到，而且真的和轉寫的結果不同', () => {
+  it('表裡的每一條都用得到，而且真的和轉寫的結果不只差在聲調', () => {
     const used = new Set(raws.flatMap((raw) => annotate(raw, zhuyin).map((r, i) => `${raw[i]}${r}`)));
     for (const [ch, map] of Object.entries(pinyin.mainland)) {
       for (const [reading, value] of Object.entries(map)) {
         expect(used.has(`${ch}${reading}`), `${ch}${reading}`).toBe(true);
-        expect(value).not.toBe(toPinyin(reading));
+        // 只差聲調的不該列在這裡（以注音為準）
+        const bare = (p) => p.normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '');
+        expect(bare(value), `${ch}${reading}`).not.toBe(bare(toPinyin(reading)));
         expect(value).toBe(value.normalize('NFC'));
       }
     }

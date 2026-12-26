@@ -1,5 +1,6 @@
-// 漢語拼音：由注音（js/data/zhuyin.json，臺灣的讀音）轉寫，再套上 js/data/pinyin.json 的「兩岸讀音不同」表。
-// 破音字的判斷只做一次、寫在 zhuyin.json；這裡只管寫法和大陸的標準讀音。這裡的函式都不碰 DOM。
+// 漢語拼音：由注音（js/data/zhuyin.json）轉寫，再套上 js/data/pinyin.json 的例外表。
+// 讀音以注音為準，兩岸只差聲調的字照注音的聲調；聲母或韻母不同的字才列進例外表，用大陸的讀音。
+// 破音字的判斷只做一次、寫在 zhuyin.json。這裡的函式都不碰 DOM。
 import { annotate } from './zhuyin.js';
 
 const PATH = 'js/data/pinyin.json';
@@ -12,7 +13,7 @@ async function defaultFetchJson(path) {
   return res.json();
 }
 
-// 讀不到就回 null：寧可沒有「拼音」這個選項，也不要把臺灣的讀音當成大陸的標出去
+// 讀不到就回 null：寧可沒有「拼音」這個選項，也不要把例外的字標錯
 export async function loadPinyin(fetchJson = defaultFetchJson) {
   try {
     const data = await fetchJson(PATH);
@@ -62,7 +63,7 @@ export function toPinyin(zhuyin) {
   return (s.slice(0, at + 1) + mark + s.slice(at + 1)).normalize('NFC');
 }
 
-// 一個字在這本書裡的讀音（注音）換成大陸的拼音：先查「兩岸讀音不同」表，沒有才轉寫
+// 一個字在這本書裡的讀音（注音）換成拼音：先查例外表，沒有才轉寫
 export const readingToPinyin = (ch, reading, pinyin) => pinyin.mainland[ch]?.[reading] ?? toPinyin(reading);
 
 // 一段原文每個字的拼音，和原文一樣長，標點是 null。
