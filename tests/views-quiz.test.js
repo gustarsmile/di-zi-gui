@@ -56,6 +56,7 @@ const $ = (sel) => root.querySelector(sel);
 const $$ = (sel) => [...root.querySelectorAll(sel)];
 const texts = (sel) => $$(sel).map((n) => n.textContent);
 const scope = () => texts('.quiz-chip.on');
+const pickPart = (name) => $$('.quiz-chip').find((b) => b.textContent === name).click();
 const chip = (name) => $$('.quiz-chip').find((b) => b.textContent === name);
 const startChain = () => $('[data-action="quiz-chain"]').click();
 const startDecode = () => $('[data-action="quiz-decode"]').click();
@@ -427,8 +428,8 @@ describe('考考你：範圍', () => {
     expect(store.quizStats()).toEqual({ rounds: 3, asked: 15, right: 15 });
   });
   it('〈總敘〉只有四組，一回合就是四題：題號、最後一題的按鈕、結果都照四題算', () => {
-    app.go('ch/1');
-    $('.quiz-cta [data-action="quiz"]').click();
+    app.go('quiz');
+    pickPart('總敘');
     expect(scope()).toEqual(['總敘']);
     for (const start of [startChain, startDecode]) {
       start();
@@ -447,9 +448,9 @@ describe('考考你：範圍', () => {
     }
     expect(store.quizStats()).toEqual({ rounds: 2, asked: 8, right: 8 });
   });
-  it('從某一篇的最後一頁點進來，直接選玩法就是考那一篇', () => {
-    app.go('ch/12');
-    $('.quiz-cta [data-action="quiz"]').click();
+  it('在選單上只勾一篇，就是只考那一篇', () => {
+    app.go('quiz');
+    pickPart('信');
     startChain();
     while ($('.quiz-option')) {
       expect(current().c.part).toBe(5);
@@ -629,11 +630,11 @@ describe('考考你：固定的亂數（ctx.rng）', () => {
 describe('從書裡讀到一半過來', () => {
   it('選單最上面就有「回到」原來那一頁的按鈕：不想玩了、按錯了，不必先玩完一回合', () => {
     app.go('ch/4');
-    $('.quiz-cta [data-action="quiz"]').click();
+    app.go('quiz');
     expect(window.location.hash).toBe('#/quiz');
     expect($('.quiz').firstElementChild).toBe($('[data-action="back"]'));
     expect($('[data-action="back"]').textContent).toBe('‹ 回到「入則孝（三）」');
-    expect(scope()).toEqual(['入則孝']); // 照樣先替他選好這一篇
+    expect(scope()).toEqual(['全部']);
     $('[data-action="back"]').click();
     expect(window.location.hash).toBe('#/ch/4');
   });

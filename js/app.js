@@ -76,7 +76,7 @@ export function createApp({
   const resume = () => resumeRoute(book.chapters, store);
   const ctx = {
     book, store, daily, speech, zhuyin, prefs, go, refreshTopbar, embedded,
-    // 「考考你」要考哪幾篇：從某一篇的最後一頁點進去時先選好那一篇；null 是全部
+    // 「考考你」要考哪幾篇：讀者在選單上勾的；null 是全部
     quiz: { parts: null },
     routeTitle: (route) => routeTitle(book, route),
     resume,

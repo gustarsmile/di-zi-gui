@@ -58,6 +58,7 @@ const LAST_PAGE = [1, 4, 6, 9, 12, 15, 16, 18];
 const PART_STEPS = [2, 14, 11, 17, 15, 15, 4, 12];
 // 「考考你」的範圍：亮著的是哪幾顆
 const quizScope = () => texts('.quiz-chip.on');
+const pickPart = (name) => $$('.quiz-chip').find((b) => b.textContent === name).click();
 // 一列原文排成幾行（一個 <br> 換一行；注音的 <rt> 不算字）
 function linesOf(node) {
   const lines = [''];
@@ -190,9 +191,10 @@ describe('封面', () => {
     expect($('.quiz h1').textContent).toBe('考考你');
     expect(quizScope()).toEqual(['全部']);
   });
-  it('先前在某一篇的最後一頁選過範圍，再從封面進「考考你」，範圍回到全部', () => {
+  it('先前在選單上選過範圍，再從封面進「考考你」，範圍回到全部', () => {
     app.go('ch/16');
-    $('.quiz-cta [data-action="quiz"]').click();
+    app.go('quiz');
+    pickPart('親仁');
     expect(quizScope()).toEqual(['親仁']);
     app.go('');
     expect(texts('.cover-actions button')).toEqual(['繼續閱讀：第六篇 親仁', '從頭開始', '考考你：接龍・解碼']);
@@ -412,21 +414,21 @@ describe('章節頁', () => {
     toggle.click();
     expect($$('.lamp-row .plain')[0].hidden).toBe(false);
   });
-  it('每一篇的最後一頁請讀者去「考考你」，並且先替他選好這一篇；其他頁沒有', () => {
+  it('只有全書的最後一頁請讀者去「考考你」，範圍是全部；中間各頁都沒有', () => {
     for (const ch of book.chapters) {
       app.go(`ch/${ch.no}`);
-      expect($$('.quiz-cta'), ch.id).toHaveLength(LAST_PAGE.includes(ch.no) ? 1 : 0);
-      expect($$('.chapter [data-action="quiz"]'), ch.id).toHaveLength(LAST_PAGE.includes(ch.no) ? 1 : 0);
+      expect($$('.quiz-cta'), ch.id).toHaveLength(ch.no === 18 ? 1 : 0);
+      expect($$('.chapter [data-action="quiz"]'), ch.id).toHaveLength(ch.no === 18 ? 1 : 0);
     }
-    LAST_PAGE.forEach((no, i) => {
-      app.go(`ch/${no}`);
-      expect($('.quiz-cta p').textContent, PARTS[i]).toBe(`〈${PARTS[i]}〉讀到這裡。記得多少？來玩接龍和解碼。`);
-      const btn = $('.quiz-cta [data-action="quiz"]');
-      expect(btn.textContent, PARTS[i]).toBe(`考考你：${PARTS[i]}`);
-      btn.click();
-      expect(window.location.hash, PARTS[i]).toBe('#/quiz');
-      expect(quizScope(), PARTS[i]).toEqual([PARTS[i]]); // 只選了這一篇，「全部」沒亮
-    });
+    expect($('.quiz-cta p').textContent).toBe('整本讀完了，記得多少？來玩接龍和解碼。');
+    expect($('.quiz-cta [data-action="quiz"]').textContent).toBe('考考你：接龍・解碼');
+    app.go('quiz');
+    pickPart('親仁'); // 先前勾過的篇不留著
+    app.go('ch/18');
+    $('.quiz-cta [data-action="quiz"]').click();
+    expect(window.location.hash).toBe('#/quiz');
+    expect(quizScope()).toEqual(['全部']);
+    expect($('[data-action="back"]').textContent).toBe('‹ 回到「餘力學文（二）」');
   });
   it('最後一頁有前往「一步一腳印」的按鈕；其他頁沒有', () => {
     for (const ch of book.chapters) {
@@ -438,12 +440,12 @@ describe('章節頁', () => {
     $('.cta:not(.quiz-cta) button').click();
     expect(window.location.hash).toBe('#/land');
   });
-  it('右欄的順序：原文 →（第一頁的一覽）→ 情境題 →（考考你）→（全文結束）→ 帶走的一句話 → 翻頁', () => {
+  it('右欄的順序：原文 →（第一頁的一覽）→ 情境題 →（最後一頁的全文結束、考考你）→ 帶走的一句話 → 翻頁', () => {
     const order = (no) => { app.go(`ch/${no}`); return [...$('.ch-main').children].map((n) => n.className); };
-    expect(order(1)).toEqual(['sutra', 'overview', 'scenario', 'cta quiz-cta', 'takeaway', 'pager']);
+    expect(order(1)).toEqual(['sutra', 'overview', 'scenario', 'takeaway', 'pager']);
     expect(order(2)).toEqual(['sutra', 'scenario', 'takeaway', 'pager']);
-    expect(order(4)).toEqual(['sutra', 'scenario', 'cta quiz-cta', 'takeaway', 'pager']);
-    expect(order(18)).toEqual(['sutra', 'scenario', 'cta quiz-cta', 'cta', 'takeaway', 'pager']);
+    expect(order(4)).toEqual(['sutra', 'scenario', 'takeaway', 'pager']);
+    expect(order(18)).toEqual(['sutra', 'scenario', 'cta', 'cta quiz-cta', 'takeaway', 'pager']);
   });
 });
 
@@ -1116,7 +1118,8 @@ describe('一步一腳印', () => {
   });
   it('從這裡進「考考你」，範圍是全部（先前選過的篇不留著）', () => {
     app.go('ch/4');
-    $('.quiz-cta [data-action="quiz"]').click();
+    app.go('quiz');
+    pickPart('入則孝');
     expect(quizScope()).toEqual(['入則孝']);
     app.go('land');
     $$('.land-actions button')[1].click();
@@ -1295,7 +1298,8 @@ describe('目錄', () => {
   });
   it('從目錄進「考考你」，範圍是全部（先前選過的篇不留著）', () => {
     app.go('ch/9');
-    $('.quiz-cta [data-action="quiz"]').click();
+    app.go('quiz');
+    pickPart('謹');
     expect(quizScope()).toEqual(['謹']);
     app.go('toc');
     rowOf('考考你').click();

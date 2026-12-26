@@ -195,14 +195,14 @@ function overviewSection(ctx) {
   return sec;
 }
 
-// 一篇的最後一頁：請讀者去「考考你」，先替他選好這一篇
-function quizSection(ch, ctx) {
+// 全書的最後一頁才請讀者去「考考你」，範圍是全部。中間各頁不放：人還在讀，不要把他帶出去玩
+function quizSection(ctx) {
   const sec = el('section', 'cta quiz-cta');
   append(
     sec,
-    el('p', null, `〈${ch.title}〉讀到這裡。記得多少？來玩接龍和解碼。`),
-    button(`考考你：${ch.title}`, 'btn', () => {
-      ctx.quiz.parts = [ch.part];
+    el('p', null, '整本讀完了，記得多少？來玩接龍和解碼。'),
+    button('考考你：接龍・解碼', 'btn', () => {
+      ctx.quiz.parts = null;
       ctx.go('quiz');
     }, 'quiz'),
   );
@@ -284,8 +284,6 @@ export function renderChapter(root, ctx, no) {
   const ch = book.chapters[no - 1];
   const route = `ch/${no}`;
   const page = el('article', `page chapter kind-${ch.kind}`);
-  const siblings = partChapters(book.chapters, ch.part);
-  const lastOfPart = siblings[siblings.length - 1] === ch;
 
   // 左欄（寬螢幕）：篇名、插圖、導讀
   const side = el('div', 'ch-side');
@@ -320,7 +318,6 @@ export function renderChapter(root, ctx, no) {
 
   if (ch.kind === 'intro') main.appendChild(overviewSection(ctx));
   if (ch.scenario) main.appendChild(scenarioSection(ch, ctx));
-  if (lastOfPart) main.appendChild(quizSection(ch, ctx));
   if (ch.kind === 'end') {
     const cta = el('section', 'cta');
     append(
@@ -329,6 +326,7 @@ export function renderChapter(root, ctx, no) {
       button('去看「一步一腳印」', 'btn primary', () => go('land')),
     );
     main.appendChild(cta);
+    main.appendChild(quizSection(ctx));
   }
   if (ch.takeaway) main.appendChild(el('blockquote', 'takeaway', ch.takeaway));
 

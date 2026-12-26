@@ -607,6 +607,7 @@ describe('開著注音時，其他功能照常', () => {
     toggle().click();
     $$('.scenario .option')[1].click();
     expect(store.getScenario('ch01')).toBe(1);
+    app.go('ch/18');
     $('.quiz-cta [data-action="quiz"]').click();
     expect(window.location.hash).toBe('#/quiz');
   });
