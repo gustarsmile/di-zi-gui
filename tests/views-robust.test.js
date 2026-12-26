@@ -8,7 +8,7 @@ import { createStore } from '../js/state.js';
 import { createDaily } from '../js/daily.js';
 import { createSpeech } from '../js/speech.js';
 import { createPrefs } from '../js/prefs.js';
-import { rowBreak } from '../js/book.js';
+import { lampList, rowBreak } from '../js/book.js';
 import { rawWithTerms } from '../js/ui/gloss.js';
 import { resetLayers } from '../js/ui/layer.js';
 import { BOOK_URL, SAVE_KEY, DAILY_KEY, PREFS_KEY } from '../js/config.js';
@@ -512,6 +512,23 @@ describe('難詞', () => {
       app.go(`ch/${ch.no}`);
       const want = ch.blocks.flatMap((b) => (b.type === 'list' ? b.items : [b])).reduce((n, t) => n + (t.terms || []).length, 0);
       expect($$('.sutra .term'), ch.id).toHaveLength(want);
+    }
+  });
+});
+
+describe('一句三個字是一組：放不下時整句換行，不會只掉一個字', () => {
+  it('書裡每一列都分成四句，每句三個字加一個標點；標音開、關都一樣，原文一字不差', () => {
+    for (const ch of book.chapters) {
+      for (const item of lampList(ch).items) {
+        const { node, setReadings } = rawWithTerms(item.raw, item.terms, book.glossary, { breakAt: rowBreak(item.raw), phrases: true });
+        const text = (n) => { const c = n.cloneNode(true); c.querySelectorAll('rt').forEach((rt) => rt.remove()); return c.textContent; };
+        for (const readings of [null, [...item.raw].map((c) => (/[，；：。？！]/.test(c) ? null : 'ㄧ')), null]) {
+          setReadings(readings);
+          expect([...node.children].map((n) => n.className), item.raw).toEqual(['phrase', 'phrase', 'row-break', 'phrase', 'phrase']);
+          expect([...node.querySelectorAll('.phrase')].map(text), item.raw).toEqual(item.raw.match(/.{4}/g));
+          expect(text(node)).toBe(item.raw);
+        }
+      }
     }
   });
 });

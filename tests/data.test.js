@@ -166,7 +166,7 @@ describe('腳印清單', () => {
   });
 });
 
-describe('導讀、情境題、帶走的一句話', () => {
+describe('導讀、帶走的一句話', () => {
   it('每一頁都有副題、導讀、插圖說明和一句帶走的話', () => {
     const missing = [];
     for (const c of chapters) {
@@ -181,25 +181,15 @@ describe('導讀、情境題、帶走的一句話', () => {
     expect(new Set(chapters.map((c) => c.subtitle)).size).toBe(18);
   });
 
-  it('每一頁一題情境題：三個選項，各有選項文字與回饋', () => {
-    const bad = [];
-    for (const c of chapters) {
-      const s = c.scenario;
-      const ok = s && s.prompt && Array.isArray(s.options) && s.options.length === 3 && s.options.every((o) => o.text && o.reply);
-      if (!ok) bad.push(c.id);
-    }
-    expect(bad, '情境題不完整的頁').toEqual([]);
-  });
-
-  it('導讀、情境題的回饋裡用「」引的三字句（〈篇名〉以外），都是書裡真的有的句子', () => {
+  it('導讀、帶走的一句話裡用「」引的三字句（〈篇名〉以外），都是書裡真的有的句子', () => {
     const text = chapters.map(rawOf).join('');
     const quoted = [];
     for (const c of chapters) {
-      const where = [c.lead, c.takeaway, c.scenario.prompt, ...c.scenario.options.flatMap((o) => [o.text, o.reply])].join('\n');
+      const where = [c.lead, c.takeaway].join('\n');
       // 只看「三字，三字」這種樣子的引文（連標點一起比）
       for (const m of where.matchAll(new RegExp(`「(${HAN}{3}(?:[，；。？：]${HAN}{3})+)[，；。？：]?」`, 'g'))) quoted.push([c.id, m[1]]);
     }
-    expect(quoted.length, '至少引到幾句（不然這條檢查等於沒檢查）').toBeGreaterThan(3);
+    expect(quoted.length, '至少引到幾句（不然這條檢查等於沒檢查）').toBeGreaterThanOrEqual(3);
     expect(quoted.filter(([, q]) => !text.includes(q)).map(([id, q]) => `${id}｜${q}`), '引的句子和原文不一樣').toEqual([]);
   });
 

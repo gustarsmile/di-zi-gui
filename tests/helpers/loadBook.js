@@ -21,8 +21,8 @@ export const fetchJsonFromDisk = async (path) => JSON.parse(readFileSync(path, '
 // 畫面測試用的「樣本書」：真的資料當底，只把第 3 頁〈入則孝（二）〉換成測試自己準備的內容（原文一個字都不動）。
 // 書裡的每一頁都只有一張腳印清單；樣本把這一頁的第 1 列改成一個「段落」區塊、其餘 4 列留在清單裡並分成三組，
 // 這樣段落的畫法（chapterView.js 的 passageBlock、「白話：開／關」）和清單分組的畫法都還測得到。
-// 「選了情境題要顯示哪一句回饋」「點難詞要出現哪一條註解」「補充說明什麼時候出現」這類測試需要固定的內容；
-// 書裡的白話、註解、情境題之後還會再修，畫面測試不該跟著稿子變紅。
+// 「點難詞要出現哪一條註解」「補充說明什麼時候出現」這類測試需要固定的內容；
+// 書裡的白話、註解之後還會再修，畫面測試不該跟著稿子變紅。
 // 稿子本身合不合規定，由 data.test.js 去守；真的資料畫不畫得出來，各個畫面測試裡另有逐頁的檢查。
 export const SAMPLE = {
   no: 3,
@@ -53,14 +53,6 @@ export const SAMPLE = {
   // 清單第 2 列附有補充說明，其他列都沒有
   noteRow: 1,
   note: '樣本說明：這一列附了一句補充。',
-  scenario: {
-    prompt: '樣本情境：這時你會怎麼做？',
-    options: [
-      { text: '樣本選項甲', reply: '樣本回饋甲' },
-      { text: '樣本選項乙', reply: '樣本回饋乙' },
-      { text: '樣本選項丙', reply: '樣本回饋丙' },
-    ],
-  },
   takeaway: '樣本：一句帶走的話。',
 };
 
@@ -87,7 +79,6 @@ export function loadSampleBook() {
       })),
     },
   ];
-  ch.scenario = SAMPLE.scenario;
   ch.takeaway = SAMPLE.takeaway;
   book.glossary = { ...book.glossary, ...SAMPLE.glossary };
   return book;

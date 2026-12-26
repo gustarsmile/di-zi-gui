@@ -22,7 +22,7 @@ export function renderCover(root, ctx) {
     el('p', 'cover-kicker', '親子共讀・互動電子書'),
     el('h1', null, BOOK_TITLE),
     el('p', 'cover-by', SOURCE.byline),
-    el('p', 'cover-intro', `「首孝弟，次謹信。」全文 ${SOURCE.chars.toLocaleString('en-US')} 個字，三個字一句。這裡有原文、白話、註解、注音和朗讀，每一頁一幅圖、一道生活情境題，大人可以陪著孩子一頁一頁讀，走完 ${TOTAL_LAMPS} 步。`),
+    el('p', 'cover-intro', `「首孝弟，次謹信。」全文 ${SOURCE.chars.toLocaleString('en-US')} 個字，三個字一句。這裡有原文、白話、註解、注音和朗讀，每一頁一幅圖，大人可以陪著孩子一頁一頁讀，走完 ${TOTAL_LAMPS} 步。`),
   );
 
   const actions = el('div', 'cover-actions');

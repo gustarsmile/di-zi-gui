@@ -309,6 +309,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .lamp-row.lit { cursor: default; }
 .lamp-body { flex: 1; min-width: 0; }
 .lamp-row .raw-line { font-size: 1.34rem; line-height: 1.75; letter-spacing: 0.12em; }
+/* 一句三個字加標點是一組：一行放得下就兩句一行；放不下（窄螢幕、手機把字放大）就一句一行，不會只掉一個字下去 */
+.phrase { display: inline-block; white-space: nowrap; }
 /* 還沒走：一圈虛線，裡面一個淡淡的腳印 */
 .lamp {
   position: relative;
@@ -359,15 +361,10 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .chip-sub, .chip-progress { font-size: 0.8rem; color: var(--ink-3); }
 .chip-progress.done { color: var(--jade); font-weight: 600; }
 
-/* ── 情境題 ── */
-.scenario, .cta { margin-top: 30px; padding: 18px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(74, 26, 16, 0.08); }
-.scenario h2 { margin-bottom: 10px; }
-.prompt { margin-bottom: 14px; font-size: 1.05rem; }
+/* ── 頁尾的提示框、考考你的選項 ── */
+.cta { margin-top: 30px; padding: 18px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(74, 26, 16, 0.08); }
 .options { display: grid; gap: 10px; }
 .option { padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; line-height: 1.6; text-align: left; cursor: pointer; }
-.option.chosen { border-color: var(--jade); background: var(--jade-soft); }
-.reply { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--deep-800); color: #f6f1dc; line-height: 1.8; }
-.scenario .hint { margin-bottom: 0; }
 .cta { text-align: center; border-color: var(--gold-2); }
 .cta p { margin-bottom: 14px; color: var(--ink-2); }
 

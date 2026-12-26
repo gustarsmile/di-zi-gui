@@ -13,7 +13,7 @@ import { landPlots } from '../js/ui/landView.js';
 import { PARTS, LAMP_COUNTS, LAND_ART, LAND_ALT, COVER_ALT, SOURCE, SAVE_KEY, DAILY_KEY, GA_MEASUREMENT_ID } from '../js/config.js';
 
 const book = loadBookFromDisk();
-// 情境題、難詞、補充說明、分組、段落的互動用樣本書測（第 3 頁是測試自己準備的固定內容，見 helpers/loadBook.js）
+// 難詞、補充說明、分組、段落的互動用樣本書測（第 3 頁是測試自己準備的固定內容，見 helpers/loadBook.js）
 const sample = loadSampleBook();
 const noSpeech = () => createSpeech({ synth: undefined, Utterance: undefined });
 
@@ -440,12 +440,12 @@ describe('章節頁', () => {
     $('.cta:not(.quiz-cta) button').click();
     expect(window.location.hash).toBe('#/land');
   });
-  it('右欄的順序：原文 →（第一頁的一覽）→ 情境題 →（最後一頁的全文結束、考考你）→ 帶走的一句話 → 翻頁', () => {
+  it('右欄的順序：原文 →（第一頁的一覽）→（最後一頁的全文結束、考考你）→ 帶走的一句話 → 翻頁', () => {
     const order = (no) => { app.go(`ch/${no}`); return [...$('.ch-main').children].map((n) => n.className); };
-    expect(order(1)).toEqual(['sutra', 'overview', 'scenario', 'takeaway', 'pager']);
-    expect(order(2)).toEqual(['sutra', 'scenario', 'takeaway', 'pager']);
-    expect(order(4)).toEqual(['sutra', 'scenario', 'takeaway', 'pager']);
-    expect(order(18)).toEqual(['sutra', 'scenario', 'cta', 'cta quiz-cta', 'takeaway', 'pager']);
+    expect(order(1)).toEqual(['sutra', 'overview', 'takeaway', 'pager']);
+    expect(order(2)).toEqual(['sutra', 'takeaway', 'pager']);
+    expect(order(4)).toEqual(['sutra', 'takeaway', 'pager']);
+    expect(order(18)).toEqual(['sutra', 'cta', 'cta quiz-cta', 'takeaway', 'pager']);
   });
 });
 
@@ -516,7 +516,7 @@ describe('腳印', () => {
     expect($('.lamps-done').hidden).toBe(true); // 還差一步
     $$('.lamp')[3].click();
     expect($('.lamps-done').hidden).toBe(false);
-    expect($('.lamps-done').textContent).toBe('〈親仁〉走完了。往下還有「生活裡的這一頁」。');
+    expect($('.lamps-done').textContent).toBe('〈親仁〉走完了。');
     expect($$('.lamps-done button, .lamps-done a')).toHaveLength(0);
     expect(window.location.hash).toBe('#/ch/16');
     expect(store.isPartComplete(book.chapters, 7)).toBe(true);
@@ -527,7 +527,7 @@ describe('腳印', () => {
     app.go('ch/5');
     $$('.lamp').forEach((p) => p.click());
     expect($('.lamps-done').hidden).toBe(false);
-    expect($('.lamps-done').textContent).toBe('〈出則弟（一）〉走完了。往下還有「生活裡的這一頁」。');
+    expect($('.lamps-done').textContent).toBe('〈出則弟（一）〉走完了。');
     expect(store.isChapterComplete(page(5))).toBe(true);
     expect(store.isPartComplete(book.chapters, 3)).toBe(false);
     app.go('land');
@@ -537,11 +537,11 @@ describe('腳印', () => {
     $$('.lamp').slice(0, 5).forEach((p) => p.click());
     expect($('.lamps-done').hidden).toBe(true);
     $$('.lamp')[5].click();
-    expect($('.lamps-done').textContent).toBe('〈出則弟（二）〉走完了。往下還有「生活裡的這一頁」。');
+    expect($('.lamps-done').textContent).toBe('〈出則弟（二）〉走完了。');
     app.go('land');
     expect($$('.land-tile')[2].classList.contains('clear')).toBe(true);
     app.go('ch/5'); // 回到第一頁，訊息還在
-    expect($('.lamps-done').textContent).toBe('〈出則弟（一）〉走完了。往下還有「生活裡的這一頁」。');
+    expect($('.lamps-done').textContent).toBe('〈出則弟（一）〉走完了。');
   });
   it('不照順序走也一樣：最後才走完的是中間那一頁，那一篇照樣算走完', () => {
     lightPage(2); lightPage(4);
@@ -557,14 +557,10 @@ describe('腳印', () => {
       expect($('.lamps-done').hidden, ch.id).toBe(true);
       $$('.lamp').forEach((p) => p.click());
       expect($('.lamps-done').hidden, ch.id).toBe(false);
-      // 經文後面、一直到情境題為止，每一段的標題都要在訊息裡（第 1 頁中間多了「全書八篇」）
-      const heads = [];
-      for (let sec = $('.sutra').nextElementSibling; ; sec = sec.nextElementSibling) {
-        heads.push(`「${sec.querySelector('h2').textContent}」`);
-        if (sec.classList.contains('scenario')) break;
-      }
-      expect(heads.length, ch.id).toBe(ch.no === 1 ? 2 : 1);
-      expect($('.lamps-done').textContent, ch.id).toBe(`〈${chapterTitle(ch)}〉走完了。往下還有${heads.join('和')}。`);
+      // 只有第 1 頁後面還有一段「全書八篇」；其他頁走完就是走完了
+      const more = ch.no === 1 ? `往下還有「${$('.overview h2').textContent}」。` : '';
+      expect($('.lamps-done').textContent, ch.id).toBe(`〈${chapterTitle(ch)}〉走完了。${more}`);
+      expect($$('.chapter .option, .chapter .scenario'), ch.id).toHaveLength(0); // 內頁沒有選擇題
       expect($$('.lamps-done button, .lamps-done a'), ch.id).toHaveLength(0);
     }
     expect(store.totalLit()).toBe(90);
@@ -648,53 +644,11 @@ describe('清單分組', () => {
   });
 });
 
-describe('情境題', () => {
-  beforeEach(() => { boot({ book: sample }); app.go(`ch/${SAMPLE.no}`); });
-
-  it('選一個選項就顯示那個選項的回饋，並記下來', () => {
-    const opts = $$('.scenario .option');
-    expect(opts).toHaveLength(3);
-    expect($('.scenario h2').textContent).toBe('生活裡的這一頁');
-    expect($('.scenario .prompt').textContent).toBe(SAMPLE.scenario.prompt);
-    expect($('.scenario .reply').hidden).toBe(true);
-    expect($('.scenario .hint').textContent).toBe('沒有標準答案，也不計分。大人和孩子可以各選一個，聊聊為什麼。');
-    opts[1].click();
-    expect($('.scenario .reply').hidden).toBe(false);
-    expect($('.scenario .reply').textContent).toBe('樣本回饋乙');
-    expect(opts[1].classList.contains('chosen')).toBe(true);
-    expect(opts.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
-    expect(store.getScenario(SAMPLE.id)).toBe(1);
-  });
-  it('可以改選', () => {
-    $$('.scenario .option')[0].click();
-    $$('.scenario .option')[2].click();
-    expect($$('.scenario .option.chosen')).toHaveLength(1);
-    expect($('.scenario .reply').textContent).toBe('樣本回饋丙');
-    expect(store.getScenario(SAMPLE.id)).toBe(2);
-  });
-  it('回到這一頁時，上次的選擇還在', () => {
-    $$('.scenario .option')[0].click();
-    app.go('ch/5'); app.go(`ch/${SAMPLE.no}`);
-    expect($$('.scenario .option')[0].classList.contains('chosen')).toBe(true);
-    expect($('.scenario .reply').hidden).toBe(false);
-    expect($('.scenario .reply').textContent).toBe('樣本回饋甲');
-  });
-  it('選情境題不算走一步', () => {
-    $$('.scenario .option')[0].click();
-    expect(store.totalLit()).toBe(0);
-  });
-  it('帶走的一句話照資料顯示', () => {
+describe('帶走的一句話', () => {
+  it('照資料顯示', () => {
+    boot({ book: sample });
+    app.go(`ch/${SAMPLE.no}`);
     expect($('.takeaway').textContent).toBe(SAMPLE.takeaway);
-  });
-  it('書裡每一頁的情境題都畫得出來：題目和三個選項與資料一致', () => {
-    boot();
-    for (const ch of book.chapters) {
-      app.go(`ch/${ch.no}`);
-      expect($('.scenario .prompt').textContent, ch.id).toBe(ch.scenario.prompt);
-      expect(texts('.scenario .option'), ch.id).toEqual(ch.scenario.options.map((o) => o.text));
-      $$('.scenario .option')[2].click();
-      expect($('.scenario .reply').textContent, ch.id).toBe(ch.scenario.options[2].reply);
-    }
   });
 });
 
@@ -1320,7 +1274,7 @@ describe('關於本書', () => {
     app.go('about');
     expect($('.about .ch-kicker').textContent).toBe('版權頁');
     expect($('.about h1').textContent).toBe('關於本書');
-    expect(texts('.about-sec h2')).toEqual(['發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話、註解與情境題', '注音、拼音、插圖與朗讀', '流通', '你的紀錄']);
+    expect(texts('.about-sec h2')).toEqual(['發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話與註解', '注音、拼音、插圖與朗讀', '流通', '你的紀錄']);
     for (const s of ['李毓秀', '賈存仁', '訓蒙文', '1,080 字', '維基文庫', '《論語・學而》', '公有領域', '非營利', 'AI', '不會上傳', '蔬米 OMILKYWAY']) {
       expect(text(), s).toContain(s);
     }

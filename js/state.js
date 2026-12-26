@@ -1,4 +1,4 @@
-// 閱讀進度：走過的腳印、讀過的頁、情境題的選擇、配對是否完成、「考考你」的累計、上次讀到哪。
+// 閱讀進度：走過的腳印、讀過的頁、配對是否完成、「考考你」的累計、上次讀到哪。
 // 腳印在程式裡沿用《太上感應篇》那本的名字（lamps、lightLamp、isLit）。
 import { SAVE_KEY } from './config.js';
 import { lampList, partChapters, partCount } from './book.js';
@@ -8,7 +8,7 @@ const VERSION = 1;
 const isIndex = (n) => Number.isInteger(n) && n >= 0;
 
 function empty() {
-  return { lamps: {}, seen: [], scenario: {}, match: false, quiz: { rounds: 0, asked: 0, right: 0 }, last: '' };
+  return { lamps: {}, seen: [], match: false, quiz: { rounds: 0, asked: 0, right: 0 }, last: '' };
 }
 
 // 存檔可能是舊版、被改過或壞掉：每個欄位都驗過才收，不合的丟掉
@@ -21,9 +21,6 @@ function sanitize(saved) {
     }
   }
   if (Array.isArray(saved.seen)) s.seen = [...new Set(saved.seen.filter((x) => typeof x === 'string'))];
-  if (isPlainObject(saved.scenario)) {
-    for (const [id, i] of Object.entries(saved.scenario)) if (isIndex(i)) s.scenario[id] = i;
-  }
   s.match = saved.match === true;
   // 「考考你」的累計：三個數字都要合理（答對的不會比問過的多），不然整組不收
   const q = saved.quiz;
@@ -93,12 +90,6 @@ export function createStore(storage) {
     isSeen,
     // 最後翻到的新頁（第一次翻到才記，回頭重看的不算）
     lastSeen: () => s.seen[s.seen.length - 1] ?? null,
-
-    setScenario(chId, i) {
-      if (!isIndex(i)) return;
-      change(() => { s.scenario[chId] = i; });
-    },
-    getScenario: (chId) => (chId in s.scenario ? s.scenario[chId] : null),
 
     setMatchDone() { change(() => { s.match = true; }); },
     isMatchDone: () => s.match,

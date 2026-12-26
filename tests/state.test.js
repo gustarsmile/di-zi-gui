@@ -164,19 +164,11 @@ describe('「一步一腳印」開了幾格 plotsDone()', () => {
 });
 
 describe('其他進度', () => {
-  it('已讀、情境題、配對、上次位置', () => {
+  it('已讀、配對、上次位置', () => {
     const s = createStore(memoryStorage());
     expect(s.isSeen('ch01')).toBe(false);
     s.markSeen('ch01'); s.markSeen('ch01');
     expect(s.isSeen('ch01')).toBe(true);
-
-    expect(s.getScenario('ch03')).toBeNull();
-    s.setScenario('ch03', 0);
-    expect(s.getScenario('ch03')).toBe(0); // 0 是有效答案，不能被當成沒答
-    s.setScenario('ch03', 2);
-    expect(s.getScenario('ch03')).toBe(2);
-    s.setScenario('ch03', -1); // 不合理的選項不收
-    expect(s.getScenario('ch03')).toBe(2);
 
     expect(s.isMatchDone()).toBe(false);
     s.setMatchDone();
@@ -262,11 +254,10 @@ describe('保存', () => {
   it('重建 store 之後資料還在', () => {
     const storage = memoryStorage();
     const a = createStore(storage);
-    a.lightLamp('ch05', 3); a.markSeen('ch02'); a.setScenario('ch05', 1); a.setMatchDone(); a.setLast('ch/5'); a.addQuizRound(5, 3);
+    a.lightLamp('ch05', 3); a.markSeen('ch02'); a.setMatchDone(); a.setLast('ch/5'); a.addQuizRound(5, 3);
     const b = createStore(storage);
     expect(b.isLit('ch05', 3)).toBe(true);
     expect(b.isSeen('ch02')).toBe(true);
-    expect(b.getScenario('ch05')).toBe(1);
     expect(b.isMatchDone()).toBe(true);
     expect(b.getLast()).toBe('ch/5');
     expect(b.quizStats()).toEqual({ rounds: 1, asked: 5, right: 3 });
@@ -274,10 +265,10 @@ describe('保存', () => {
   it('存在 diziguiBook.v1 這個鍵，腳印記在 lamps 欄位（書上線之後不能再改，改了讀者的進度就讀不回來）', () => {
     const storage = memoryStorage();
     const s = createStore(storage);
-    s.lightLamp('ch05', 3); s.markSeen('ch02'); s.setScenario('ch05', 1); s.setLast('ch/5');
+    s.lightLamp('ch05', 3); s.markSeen('ch02'); s.setLast('ch/5');
     expect(SAVE_KEY).toBe('diziguiBook.v1');
     expect(JSON.parse(storage.getItem('diziguiBook.v1'))).toEqual({
-      v: 1, lamps: { ch05: [3] }, seen: ['ch02'], scenario: { ch05: 1 }, match: false, quiz: { rounds: 0, asked: 0, right: 0 }, last: 'ch/5',
+      v: 1, lamps: { ch05: [3] }, seen: ['ch02'], match: false, quiz: { rounds: 0, asked: 0, right: 0 }, last: 'ch/5',
     });
     s.addQuizRound(5, 4);
     expect(JSON.parse(storage.getItem('diziguiBook.v1')).quiz).toEqual({ rounds: 1, asked: 5, right: 4 });
@@ -292,11 +283,10 @@ describe('保存', () => {
   it('reset 清空並移除存檔', () => {
     const storage = memoryStorage();
     const s = createStore(storage);
-    s.lightLamp('ch05', 0); s.markSeen('ch05'); s.setScenario('ch05', 1); s.setMatchDone(); s.setLast('ch/5'); s.addQuizRound(5, 5);
+    s.lightLamp('ch05', 0); s.markSeen('ch05'); s.setMatchDone(); s.setLast('ch/5'); s.addQuizRound(5, 5);
     s.reset();
     expect(s.totalLit()).toBe(0);
     expect(s.isSeen('ch05')).toBe(false);
-    expect(s.getScenario('ch05')).toBeNull();
     expect(s.isMatchDone()).toBe(false);
     expect(s.getLast()).toBe('');
     expect(s.quizStats()).toEqual(NO_QUIZ);
@@ -337,6 +327,14 @@ describe('存檔出問題時不當機', () => {
     expect(s.quizStats()).toEqual(NO_QUIZ);
     expect(s.lightLamp('ch05', 0)).toBe(true);
   });
+  it('以前的存檔帶著情境題的選擇（scenario，2026-12-26 拿掉）：不理它，腳印、已讀、配對、上次位置都還在', () => {
+    const raw = JSON.stringify({ v: 1, lamps: { ch05: [0, 1] }, seen: ['ch05'], scenario: { ch05: 2 }, match: true, last: 'ch/5' });
+    const s = createStore(memoryStorage({ [SAVE_KEY]: raw }));
+    expect(s.litCount('ch05')).toBe(2);
+    expect(s.isSeen('ch05')).toBe(true);
+    expect(s.isMatchDone()).toBe(true);
+    expect(s.getLast()).toBe('ch/5');
+  });
   it('存檔裡的腳印索引不合理（負數、小數、字串、重複）會被丟掉', () => {
     const raw = JSON.stringify({ v: 1, lamps: { ch05: [0, 0, -1, 1.5, '2', 3] }, seen: [], scenario: {}, match: false, last: '' });
     const s = createStore(memoryStorage({ [SAVE_KEY]: raw }));
@@ -354,16 +352,14 @@ describe('同時開兩個分頁（共用同一份存檔）', () => {
     expect(createStore(storage).totalLit()).toBe(7);
     expect(a.totalLit()).toBe(7);
   });
-  it('已讀、情境題、配對、上次位置、「考考你」的累計也一樣不互蓋', () => {
+  it('已讀、配對、上次位置、「考考你」的累計也一樣不互蓋', () => {
     const storage = memoryStorage();
     const a = createStore(storage);
     const b = createStore(storage);
-    b.markSeen('ch05'); b.setScenario('ch05', 2); b.setMatchDone(); b.addQuizRound(5, 1);
-    a.markSeen('ch03'); a.setScenario('ch03', 1); a.setLast('ch/3'); a.addQuizRound(5, 5);
+    b.markSeen('ch05'); b.setMatchDone(); b.addQuizRound(5, 1);
+    a.markSeen('ch03'); a.setLast('ch/3'); a.addQuizRound(5, 5);
     const fresh = createStore(storage);
     expect(fresh.isSeen('ch05') && fresh.isSeen('ch03')).toBe(true);
-    expect(fresh.getScenario('ch05')).toBe(2);
-    expect(fresh.getScenario('ch03')).toBe(1);
     expect(fresh.isMatchDone()).toBe(true);
     expect(fresh.getLast()).toBe('ch/3');
     expect(fresh.quizStats()).toEqual({ rounds: 2, asked: 10, right: 6 });

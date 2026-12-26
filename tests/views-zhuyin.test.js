@@ -226,16 +226,15 @@ describe('注音開關', () => {
     expect($('.sutra').innerHTML).toBe(before);
   });
 
-  it('只有原文加注音：標題、導讀、白話、註解、補充說明、情境題都不加', () => {
+  it('只有原文加注音：標題、導讀、白話、註解、補充說明都不加', () => {
     boot({ book: sample });
     app.go(`ch/${SAMPLE.no}`);
     toggle().click();
     $$('.lamp')[SAMPLE.noteRow].click();       // 展開白話和補充說明
     $('.passage .term').click();               // 打開一條註解
-    $('.scenario .option').click();            // 選一個情境題的選項
     expect($$('ruby').length).toBeGreaterThan(0);
     expect($$('ruby').every((r) => r.closest('.raw'))).toBe(true);
-    for (const sel of ['.ch-head', '.lead', '.plain', '.gloss-note', '.collation', '.scenario', '.takeaway', '.list-head', '.lamp-group', '.hint', '.pager']) {
+    for (const sel of ['.ch-head', '.lead', '.plain', '.gloss-note', '.collation', '.takeaway', '.list-head', '.lamp-group', '.hint', '.pager']) {
       expect($(sel), sel).toBeTruthy();
       expect($$(sel).some((n) => BOPOMOFO.test(n.textContent)), sel).toBe(false);
     }
@@ -248,7 +247,7 @@ describe('注音開關', () => {
       app.go(`ch/${ch.no}`);
       $$('.lamp').forEach((l) => l.click());
       expect($$('.lamp-row .plain').every((p) => !p.hidden), ch.id).toBe(true);
-      expect($$('.plain ruby, .collation ruby, .gloss-note ruby, .scenario ruby, .takeaway ruby'), ch.id).toHaveLength(0);
+      expect($$('.plain ruby, .collation ruby, .gloss-note ruby, .takeaway ruby'), ch.id).toHaveLength(0);
       expect($$('.chapter ruby'), ch.id).toHaveLength(hanCount(chapterRaw(ch)));
       expect($$('.chapter ruby').every((r) => r.closest('.sutra .raw')), ch.id).toBe(true);
     }
@@ -462,7 +461,7 @@ describe('開著注音時，腳印照常可以走', () => {
     expect(store.isLit('ch06', 0)).toBe(true);
   });
   // 不是難詞的字：直接掛在 .raw 底下的 ruby（難詞裡的字點了是開註解，不是走那一步）
-  const plainRuby = (row) => row.querySelector('.raw > ruby');
+  const plainRuby = (row) => row.querySelector('.phrase > ruby');
   it('點那一列的原文也算走那一步：點在字上、點在注音上都算', () => {
     const rows = $$('.lamp-row').filter(plainRuby);
     expect(rows.length).toBeGreaterThanOrEqual(3);
@@ -602,11 +601,9 @@ describe('開著注音時，其他功能照常', () => {
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expect(window.location.hash).toBe('#/ch/2');
   });
-  it('情境題、「考考你」的按鈕照常', () => {
+  it('「考考你」的按鈕照常', () => {
     app.go('ch/1');
     toggle().click();
-    $$('.scenario .option')[1].click();
-    expect(store.getScenario('ch01')).toBe(1);
     app.go('ch/18');
     $('.quiz-cta [data-action="quiz"]').click();
     expect(window.location.hash).toBe('#/quiz');
