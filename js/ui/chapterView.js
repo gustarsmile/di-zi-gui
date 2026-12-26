@@ -43,11 +43,11 @@ function isReading(e) {
 }
 
 // 註解裡寫了「讀作ㄊㄧˋ」的，後面補上拼音
-const noteReader = (ctx) => (entry) => noteWithPinyin(entry.note, ctx.pinyin, entry.term);
+const noteText = (entry) => noteWithPinyin(entry.note);
 
 // 一段原文＋註解框＋白話（這本書目前每一頁都是腳印清單，沒有用到；保留和同系列一樣的寫法）。
 // raws 收集這一頁每一筆原文（開關注音時要一筆一筆重畫）
-function passageBlock(block, glossary, plainNodes, raws, noteText) {
+function passageBlock(block, glossary, plainNodes, raws) {
   const box = el('div', 'passage');
   const { node, note, setReadings } = rawWithTerms(block.raw, block.terms, glossary, { noteText });
   raws.push({ raw: block.raw, setReadings });
@@ -95,7 +95,7 @@ function lampsBlock(block, ch, ctx, raws) {
     const lamp = el('button', 'lamp');
     lamp.type = 'button';
     lamp.setAttribute('aria-label', `第 ${i + 1} 步`);
-    const { node, note, setReadings } = rawWithTerms(item.raw, item.terms, book.glossary, { breakAt: rowBreak(item.raw), noteText: noteReader(ctx) });
+    const { node, note, setReadings } = rawWithTerms(item.raw, item.terms, book.glossary, { breakAt: rowBreak(item.raw), noteText });
     raws.push({ raw: item.raw, setReadings });
     const plain = el('div', 'plain');
     plain.appendChild(el('p', null, rowPlain(item)));
@@ -231,13 +231,15 @@ function speakButton(ch, ctx) {
 }
 
 // 「標音」：關／注音／拼音，三選一。只有原文加標音，白話、註解都不加。狀態記在偏好裡，換頁、重開都記得。
-// 沒有注音資料就沒有這一組；沒有拼音資料就只有「關」和「注音」
+// 沒有注音資料（zhuyin.json 讀不到）就沒有這一組；拼音是由注音轉寫的
 const MARK_LABELS = { off: '關', zhuyin: '注音', pinyin: '拼音' };
 function marksToggle(ctx, section, raws) {
-  const { zhuyin, pinyin, prefs } = ctx;
+  const { zhuyin, prefs } = ctx;
   if (!zhuyin) return null;
-  const readers = { zhuyin: (raw) => annotateForDisplay(raw, zhuyin) };
-  if (pinyin) readers.pinyin = (raw) => annotatePinyin(raw, zhuyin, pinyin);
+  const readers = {
+    zhuyin: (raw) => annotateForDisplay(raw, zhuyin),
+    pinyin: (raw) => annotatePinyin(raw, zhuyin),
+  };
   let shown = 'off';
   const group = el('div', 'marks');
   group.setAttribute('role', 'group');
@@ -289,7 +291,7 @@ export function renderChapter(root, ctx, no) {
   const side = el('div', 'ch-side');
   const header = el('header', 'ch-head');
   append(header, el('p', 'ch-kicker', partLabel(ch.part)), el('h1', null, chapterTitle(ch)), el('p', 'ch-sub', ch.subtitle));
-  append(side, header, artFigure(ch.art, ch.alt), el('p', 'lead', noteWithPinyin(ch.lead, ctx.pinyin)));
+  append(side, header, artFigure(ch.art, ch.alt), el('p', 'lead', noteWithPinyin(ch.lead)));
 
   // 右欄：原文與互動
   const main = el('div', 'ch-main');
@@ -297,7 +299,7 @@ export function renderChapter(root, ctx, no) {
   const plainNodes = [];
   const raws = [];
   const blocks = ch.blocks.map((block) => (block.type === 'passage'
-    ? passageBlock(block, book.glossary, plainNodes, raws, noteReader(ctx))
+    ? passageBlock(block, book.glossary, plainNodes, raws)
     : lampsBlock(block, ch, ctx, raws)));
 
   const tools = el('div', 'sec-tools');

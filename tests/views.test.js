@@ -7,6 +7,7 @@ import { createDaily } from '../js/daily.js';
 import { createSpeech } from '../js/speech.js';
 import { lampList, chapterTitle, chapterRaw, pages, plotCount, partChapters, rowPlain } from '../js/book.js';
 import { annotate } from '../js/zhuyin.js';
+import { noteWithPinyin } from '../js/pinyin.js';
 import { OVERVIEW_GROUPS, partLabel } from '../js/ui/chapterView.js';
 import { landPlots } from '../js/ui/landView.js';
 import { PARTS, LAMP_COUNTS, LAND_ART, LAND_ALT, COVER_ALT, SOURCE, SAVE_KEY, DAILY_KEY, GA_MEASUREMENT_ID } from '../js/config.js';
@@ -245,7 +246,7 @@ describe('章節頁', () => {
       app.go(`ch/${ch.no}`);
       expect($('.chapter h1').textContent, ch.id).toBe(chapterTitle(ch));
       expect($('.ch-sub').textContent, ch.id).toBe(ch.subtitle);
-      expect($('.ch-side .lead').textContent, ch.id).toBe(ch.lead);
+      expect($('.ch-side .lead').textContent, ch.id).toBe(noteWithPinyin(ch.lead));
       expect($('.sec-head h2').textContent, ch.id).toBe('原文');
       const first = lampList(ch).items[0];
       expect($('.sutra').textContent, ch.id).toContain(first.raw);
@@ -758,7 +759,7 @@ describe('難詞註解', () => {
       expect(row.querySelectorAll('.gloss-note:not([hidden])')).toHaveLength(1);
       expect(row.querySelector('.gloss-note strong').textContent).toBe(term.textContent);
       const entry = entries.find((e) => e.term === term.textContent);
-      expect(row.querySelector('.gloss-note').textContent).toBe(`${entry.term}　${entry.note}`);
+      expect(row.querySelector('.gloss-note').textContent).toBe(`${entry.term}　${noteWithPinyin(entry.note)}`);
       expect(terms.filter((t) => t.getAttribute('aria-expanded') === 'true')).toEqual([term]);
     }
     expect(store.totalLit()).toBe(0); // 點難詞不算走一步

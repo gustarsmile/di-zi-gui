@@ -1,27 +1,6 @@
-// 漢語拼音：由注音（js/data/zhuyin.json）轉寫，再套上 js/data/pinyin.json 的例外表。
-// 讀音以注音為準，兩岸只差聲調的字照注音的聲調；聲母或韻母不同的字才列進例外表，用大陸的讀音。
+// 漢語拼音：直接由注音（js/data/zhuyin.json）轉寫，讀音一律以注音為準，兩岸讀音不同的字也照注音。
 // 破音字的判斷只做一次、寫在 zhuyin.json。這裡的函式都不碰 DOM。
 import { annotate } from './zhuyin.js';
-
-const PATH = 'js/data/pinyin.json';
-
-const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-
-async function defaultFetchJson(path) {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`讀不到 ${path}（${res.status}）`);
-  return res.json();
-}
-
-// 讀不到就回 null：寧可沒有「拼音」這個選項，也不要把例外的字標錯
-export async function loadPinyin(fetchJson = defaultFetchJson) {
-  try {
-    const data = await fetchJson(PATH);
-    return isObject(data) && isObject(data.mainland) ? data : null;
-  } catch {
-    return null;
-  }
-}
 
 const INITIALS = {
   ㄅ: 'b', ㄆ: 'p', ㄇ: 'm', ㄈ: 'f', ㄉ: 'd', ㄊ: 't', ㄋ: 'n', ㄌ: 'l', ㄍ: 'g', ㄎ: 'k', ㄏ: 'h',
@@ -63,29 +42,11 @@ export function toPinyin(zhuyin) {
   return (s.slice(0, at + 1) + mark + s.slice(at + 1)).normalize('NFC');
 }
 
-// 一個字在這本書裡的讀音（注音）換成拼音：先查例外表，沒有才轉寫
-export const readingToPinyin = (ch, reading, pinyin) => pinyin.mainland[ch]?.[reading] ?? toPinyin(reading);
-
 // 一段原文每個字的拼音，和原文一樣長，標點是 null。
-// 用的是本調：大陸的拼音讀物一般不標「一」「不」的變調
-export function annotatePinyin(raw, zhuyin, pinyin) {
-  const chars = [...String(raw || '')];
-  return annotate(raw, zhuyin).map((reading, i) => (
-    reading === null ? null : readingToPinyin(chars[i], reading, pinyin)
-  ));
-}
+// 用的是本調：拼音讀物一般不標「一」「不」的變調
+export const annotatePinyin = (raw, zhuyin) => annotate(raw, zhuyin).map((r) => (r === null ? null : toPinyin(r)));
 
-// 說明文字裡的「讀作ㄊㄧˋ」後面補上拼音：讀作ㄊㄧˋ（tì）。沒有拼音資料就原樣還回去。
-//   「弟」讀作ㄊㄧˋ     指名的那一個字
-//   讀作ㄐㄧ ㄐㄩˋ      說的是詞條 term 的每一個字，一字一音
+// 說明文字裡的「讀作ㄊㄧˋ」後面補上拼音：讀作ㄊㄧˋ（tì）；讀作ㄐㄧ ㄐㄩˋ（jī jù）
 const ZY = '[ㄅ-ㄩ˙ˊˇˋ]+';
-const NOTE = new RegExp(`(?:「([㐀-鿿])」)?讀作(${ZY}(?: ${ZY})*)`, 'g');
-export function noteWithPinyin(text, pinyin, term = '') {
-  if (!pinyin) return text;
-  return text.replace(NOTE, (whole, named, value) => {
-    const readings = value.split(' ');
-    const chars = named ? [named] : [...term];
-    if (chars.length !== readings.length) return whole;
-    return `${whole}（${readings.map((r, i) => readingToPinyin(chars[i], r, pinyin)).join(' ')}）`;
-  });
-}
+const NOTE = new RegExp(`讀作(${ZY}(?: ${ZY})*)`, 'g');
+export const noteWithPinyin = (text) => text.replace(NOTE, (whole, value) => `${whole}（${value.split(' ').map(toPinyin).join(' ')}）`);
