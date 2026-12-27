@@ -45,9 +45,12 @@ npx vitest run     # 全部測試
   src="https://edu.omilkyway.org/di-zi-gui/"
   title="弟子規互動電子書"
   style="width: 100%; max-width: 560px; height: 820px; border: 0; border-radius: 8px; display: block; margin: 0 auto;"
-  loading="lazy">
+  loading="lazy"
+  allow="screen-wake-lock">
 </iframe>
 ```
+
+`allow="screen-wake-lock"` 不能省：朗讀的時候書會請手機不要自動關螢幕，嵌在別的網站裡，要那個網頁寫了這一句才有用。沒寫也不會壞，只是螢幕照樣會關，朗讀跟著斷。
 
 iframe 裡的進度和直接開網址的進度是分開的兩份（瀏覽器把它當成第三方儲存空間），而且 iPhone 的 Safari 關掉之後，嵌入頁面裡存的進度就沒了。所以旁邊最好再放一個「全螢幕開啟」的連結；書的封面在被嵌入時也會自己顯示這個提醒。被嵌入時翻頁用 `location.replace`，不留瀏覽歷程。
 
@@ -61,6 +64,7 @@ js/book.js      載入資料、頁序、一列拆成兩組、「考考你」出�
 js/state.js     閱讀進度（腳印、讀過的頁、一篇是否走完、開了幾格、「考考你」的累計）
 js/daily.js     每日三問（含累計）
 js/speech.js    朗讀              js/router.js  hash ↔ 路由
+js/wakeLock.js  朗讀的時候請螢幕不要自動關（一定要在按下按鈕的當下提出，不然 Safari 會拒絕）
 js/storage.js   localStorage 的安全包裝
 js/prefs.js     閱讀偏好（標音：關、注音、拼音）
 js/zhuyin.js    注音：載入資料、把一段原文的每個字標上讀音（純函式）
