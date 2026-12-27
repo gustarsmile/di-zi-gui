@@ -62,6 +62,7 @@ export function renderCover(root, ctx) {
     button('關於本書', 'link', () => go('about')),
   );
   body.appendChild(links);
+  body.appendChild(el('p', 'cover-note', '白話和註解僅供參考，義理請以原文為準。')); // 完整的說明在「關於本書」最前面
 
   page.appendChild(body);
   root.appendChild(page);

@@ -24,6 +24,12 @@ export function renderAbout(root, ctx) {
   const page = el('section', 'page about');
   append(page, el('p', 'ch-kicker', '版權頁'), el('h1', null, '關於本書'));
 
+  page.appendChild(section(
+    '內容僅供參考',
+    el('p', null, '我們不是專門講解古書的學者。書裡的白話、註解和導讀，是查了資料、有 AI 協助編寫出來的，給大人和孩子一起入門用，難免有疏漏或不夠精確的地方，僅供參考。'),
+    el('p', null, '文字的義理，請以原文和歷代的講解為準，也可以請教老師或你信任的師長。'),
+  ));
+
   const feedback = link('我要回饋', FEEDBACK_URL);
   feedback.className = 'btn primary about-feedback';
   page.appendChild(section(
@@ -50,7 +56,7 @@ export function renderAbout(root, ctx) {
 
   page.appendChild(section(
     '白話與註解',
-    el('p', null, '白話、難詞註解和導讀，由蔬米 OMILKYWAY 編寫（有 AI 協助），不是轉載任何一家的譯本。目的是讓大人和孩子一起把原文讀懂，難免有不夠精確的地方；義理請以原文和歷代的講解為準。'),
+    el('p', null, '白話、難詞註解和導讀，由蔬米 OMILKYWAY 編寫（有 AI 協助），不是轉載任何一家的譯本。目的是讓大人和孩子一起把原文讀懂。'),
     el('p', null, '《弟子規》有不少句子是從古書化用來的，書裡在句子旁邊標了出處，例如《禮記》的〈曲禮〉〈內則〉、《論語》《孟子》《中庸》，還有朱熹的《童蒙須知》和讀書方法。'),
     el('p', null, '這篇文字寫在三百年前，有些句子帶著當時的生活和禮制，例如作揖跪拜、下馬下車、嘗湯藥、守喪三年、家裡的僕人。本書照原文翻譯，並在旁邊用一句話說明背景，或是換成今天的例子。'),
   ));

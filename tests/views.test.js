@@ -1274,7 +1274,7 @@ describe('關於本書', () => {
     app.go('about');
     expect($('.about .ch-kicker').textContent).toBe('版權頁');
     expect($('.about h1').textContent).toBe('關於本書');
-    expect(texts('.about-sec h2')).toEqual(['發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話與註解', '注音、拼音、插圖與朗讀', '流通', '你的紀錄']);
+    expect(texts('.about-sec h2')).toEqual(['內容僅供參考', '發現錯誤，或有建議？', '這是一篇什麼文字', '原文', '白話與註解', '注音、拼音、插圖與朗讀', '流通', '你的紀錄']);
     for (const s of ['李毓秀', '賈存仁', '訓蒙文', '1,080 字', '維基文庫', '《論語・學而》', '公有領域', '非營利', 'AI', '不會上傳', '蔬米 OMILKYWAY']) {
       expect(text(), s).toContain(s);
     }
@@ -1365,6 +1365,16 @@ describe('關於本書', () => {
       expect(text()).toMatch(/Google Analytics[^。]*不包含/);
     });
   }
+  // 2026-12-27 書的主人：我們不是專門解經的法師，五本都要聲明內容僅供參考
+  it('封面有一行「僅供參考」；關於本書一進來先看到「內容僅供參考」，同一句話不在後面重複', () => {
+    app.go('');
+    expect($('.cover-note').textContent).toBe('白話和註解僅供參考，義理請以原文為準。');
+    app.go('about');
+    const first = $('.about-sec');
+    expect(first.querySelector('h2').textContent).toBe('內容僅供參考');
+    for (const s of ['不是專門講解古書的學者', '白話', '註解', '僅供參考', '請以原文和歷代的講解為準', '請教老師']) expect(first.textContent, s).toContain(s);
+    expect($('.about').textContent.match(/不夠精確/g)).toHaveLength(1);
+  });
   it('關於本書：有回饋表單的按鈕，另開分頁', () => {
     app.go('about');
     const a = $('.about-feedback');
